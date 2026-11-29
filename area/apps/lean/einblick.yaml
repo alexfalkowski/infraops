@@ -7,16 +7,15 @@ duckdb:
   path: /data/recent.duckdb
   memory_limit: 256MiB
   threads: 1
-archive:
+backup:
   workspace: /staging
-  interval: 1m
+  prefix: snapshots/v1
   r2:
     client:
       endpoint: https://561357e2a2b66ddfeabd46e2965d2c67.r2.cloudflarestorage.com
-      timeout: 5s
+      timeout: 30s
     bucket: einblick
     region: auto
-    retention: 168h
     access_key_id: file:/etc/secrets/einblick/r2-access-key-id
     secret_access_key: file:/etc/secrets/einblick/r2-secret-access-key
 health:
