@@ -3,6 +3,7 @@ queries:
   max_results: 100
   max_range: 168h
   timeout: 5s
+  retention: 168h
 duckdb:
   path: /data/recent.duckdb
   memory_limit: 256MiB
