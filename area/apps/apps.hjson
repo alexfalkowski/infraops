@@ -32,7 +32,7 @@
       name: einblick
       namespace: lean
       domain: lean-thoughts.com
-      version: 1.43.0
+      version: 2.0.0
       resource: medium
       replicas: 1
       strategy: recreate
@@ -46,7 +46,7 @@
         }
       ]
       storage: {
-        archive: {
+        backup: {
           capacity: 2Gi
           path: /staging
         }

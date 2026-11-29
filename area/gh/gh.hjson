@@ -458,7 +458,7 @@
     }
     {
       name: einblick
-      description: Einblick collects logs, metrics, and traces for go-service services with DuckDB queries and Parquet archives in Cloudflare R2.
+      description: Einblick receives OpenTelemetry logs, metrics, and traces from go-service applications. It queries logs in DuckDB and publishes daily snapshots to Cloudflare R2.
       homepage_url: https://alexfalkowski.github.io/einblick
       visibility: public
       collaborators: {
@@ -480,7 +480,7 @@
         metrics
         distributed-tracing
         duckdb
-        parquet
+        backups
         cloudflare-r2
         dashboard
       ]

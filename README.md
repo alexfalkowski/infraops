@@ -332,16 +332,15 @@ Readiness checks database connectivity. Einblick stores logs in the local DuckDB
 The `/logs` view opens on the last hour and offers presets up to seven days. The `168h`
 event-time limit also applies to the log query API. Metrics and traces are printed through
 the text logger and then discarded. Keep Einblick's own telemetry exporters pointed away
-from itself to avoid recursive exports. See [database configuration](https://github.com/alexfalkowski/einblick/blob/v1.25.0/docs/configuration.md),
-[log queries](https://github.com/alexfalkowski/einblick/blob/v1.25.0/docs/queries.md),
-and [telemetry ingestion](https://github.com/alexfalkowski/einblick/blob/v1.25.0/docs/ingestion.md).
+from itself to avoid recursive exports. See [database configuration](https://github.com/alexfalkowski/einblick/blob/v2.0.0/docs/configuration.md),
+[log queries](https://github.com/alexfalkowski/einblick/blob/v2.0.0/docs/queries.md),
+and [telemetry ingestion](https://github.com/alexfalkowski/einblick/blob/v2.0.0/docs/ingestion.md).
 
-Einblick keeps the current and previous UTC event days in DuckDB. It stages older days as
-daily Parquet files on the separate `2Gi` `einblick-archive` claim mounted at `/staging` and
-checks for work every 10 seconds. After publication and staging cleanup, it verifies the
-R2 object checksum before evicting the local rows. On startup, Einblick creates `/staging/v1`
-if needed and requires write access on the mounted workspace. Monitor free space on both claims.
-See [R2 publication and recovery](https://github.com/alexfalkowski/einblick/blob/v1.25.0/docs/operations.md#-r2-publication-and-recovery).
+Einblick stages a daily DuckDB snapshot on the separate `2Gi` `einblick-backup` claim
+mounted at `/staging`. It publishes and verifies the snapshot in R2 under `snapshots/v1/`.
+The R2 client has a 30-second timeout for transfers, including verification downloads.
+Logs accumulate in the live database. Monitor free space on both claims and the age of
+the last verified backup. [DuckDB snapshot operations](https://github.com/alexfalkowski/einblick/blob/v2.0.0/docs/operations.md#-duckdb-snapshot-publication)
 
 The log browser has no application login. Verify edge access controls for both the browser
 and the HTTP query API before rollout.
@@ -368,8 +367,9 @@ object age, with asynchronous deletion as described in [R2 Object Expiration](#-
 Verify the [seven-day bucket lock](#-r2-bucket-locks) before deploying Einblick with R2 enabled. Apply the
 Cloudflare area before the apps area using the preview and update commands above.
 Before the apps update, create `einblick-secret` in `lean` using the intended kubeconfig context
-and the R2 access key ID and secret access key files. The credentials need Object Read & Write
-permission on the `einblick` bucket.
+and the R2 access key ID and secret access key files. Give Einblick and trusted backup
+operators Object Read & Write permission on the `einblick` bucket and give other consumers
+read-only access.
 
 ```bash
 make -C area/apps einblick-secret \
