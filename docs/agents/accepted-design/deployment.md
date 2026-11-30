@@ -12,7 +12,7 @@ in that image. When diagnosing a release, check the app's `.circleci/config.yml`
 `../docker/release/Dockerfile`, and `../docker/release/deploy` alongside the
 InfraOps update workflow.
 
-[Application deployment instructions](../../../README.md#-application-deployment)
+[Application deployment instructions](../../application-deployment.md)
 
 ## CircleCI validation and updates
 
@@ -40,4 +40,4 @@ Its setup passes `CIRCLECI_K8S_TOKEN` directly to Helm for the CircleCI release
 agent. CircleCI area workflows operate the Pulumi stacks.
 
 [Add-ons Makefile](../../../area/k8s/Makefile) ·
-[Cluster add-ons instructions](../../../README.md#-cluster-add-ons)
+[Cluster add-ons instructions](../../cluster-add-ons.md)
