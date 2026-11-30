@@ -92,8 +92,8 @@ make -C area/apps load
 make -C area/apps lint
 ```
 
-Operator helper targets require the local CLI tools documented in `README.md`: `doctl`,
-`helm`, `kubectl`, `kube-score`, `kubescape`, `curl`, and `vegeta`.
+See [application deployment](docs/application-deployment.md) and
+[cluster add-ons](docs/cluster-add-ons.md) for operator CLI requirements.
 
 Config tools:
 
