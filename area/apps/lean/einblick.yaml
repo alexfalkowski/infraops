@@ -26,8 +26,10 @@ id:
   kind: ksuid
 telemetry:
   logger:
-    kind: text
+    kind: otlp
     level: info
+    protocol: grpc
+    endpoint: localhost:9090
 transport:
   http:
     limiter:
