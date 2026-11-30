@@ -54,7 +54,7 @@ review:
     model: gpt-6.2-astra
     effort: high
     interval: 15m
-    timeout: 20m
+    timeout: 30m
   test:
     provider: openai
     model: gpt-6.2-sol
