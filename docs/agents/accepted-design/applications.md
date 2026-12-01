@@ -44,3 +44,13 @@ Updates go through the apps release helper, which uses the same directory.
 [Root Makefile](../../../Makefile) ·
 [Pulumi update dispatcher](../../../area/pulumi-update) ·
 [Apps release helper](../../../area/apps/release)
+
+## Abgleich review budgets
+
+Production gives Astra code and security reviews longer job budgets than Sol
+test reviews after both Astra reviews timed out on a large pull request.
+Abgleich gives inference half the remaining job time. The shared OpenAI HTTP
+timeout covers the longest inference budget for an individual request.
+
+[Production configuration](../../../area/apps/lean/abgleich.yaml) ·
+[Abgleich inference design](https://github.com/alexfalkowski/abgleich/blob/v1.44.0/docs/agents/accepted-design/reviews.md#inference-boundaries)

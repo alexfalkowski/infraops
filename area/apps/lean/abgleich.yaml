@@ -4,7 +4,7 @@ ai:
     openai:
       client:
         endpoint: https://api.openai.com/v1/
-        timeout: 10m
+        timeout: 20m
       kind: openai
       api_key: file:/etc/secrets/abgleich/openai-api-key
 automerge:
@@ -48,13 +48,13 @@ review:
     model: gpt-6.2-astra
     effort: high
     interval: 15m
-    timeout: 20m
+    timeout: 40m
   sec:
     provider: openai
     model: gpt-6.2-astra
     effort: high
     interval: 15m
-    timeout: 30m
+    timeout: 40m
   test:
     provider: openai
     model: gpt-6.2-sol
