@@ -24,6 +24,12 @@ health:
   timeout: 1s
 id:
   kind: ksuid
+services:
+  - abgleich
+  - bezeichner
+  - einblick
+  - standort
+  - web
 telemetry:
   logger:
     kind: otlp
