@@ -34,6 +34,8 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: localhost:9090
+    headers:
+      trace-origin: env:SERVICE_NAME
 transport:
   http:
     limiter:
