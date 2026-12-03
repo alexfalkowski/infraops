@@ -38,7 +38,7 @@ var resources = ResourcesMap{
 		Storage: &Range{Min: "1Gi", Max: "2Gi"},
 	},
 	"medium": {
-		CPU:     &Range{Min: "125m", Max: "250m"},
+		CPU:     &Range{Min: "250m", Max: "500m"},
 		Memory:  &Range{Min: "256Mi", Max: "512Mi"},
 		Storage: &Range{Min: "1Gi", Max: "2Gi"},
 	},

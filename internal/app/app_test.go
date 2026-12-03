@@ -117,6 +117,8 @@ func TestApplicationMediumResourceProfile(t *testing.T) {
 
 	require.NoError(t, pulumi.RunErr(run, pulumi.WithMocks("project", "stack", stub)))
 	deployment := resourceOf(t, stub, deploymentResourceType)
+	require.Equal(t, "250m", resourceRequest(deployment, "cpu"))
+	require.Equal(t, "500m", resourceLimit(deployment, "cpu"))
 	require.Equal(t, "256Mi", resourceRequest(deployment, "memory"))
 	require.Equal(t, "512Mi", resourceLimit(deployment, "memory"))
 }

@@ -25,11 +25,14 @@ selects its own key. Keep both behaviors aligned with the schema.
 [Secret volumes](../../../internal/app/secret.go) ·
 [Application schema](../../../api/infraops/v2/service.proto)
 
-## Resource profile fallback
+## Resource profiles
 
 `Application.resource` falls back to `small` for unknown values. The profile
 sets CPU requests and limits to `125m` and `250m`, memory to `64Mi` and `128Mi`,
 and ephemeral storage to `1Gi` and `2Gi`.
+
+The `medium` profile requests `250m` CPU with a `500m` limit so applications
+such as Einblick can handle bursts of work within their request deadlines.
 
 [Resource profiles](../../../internal/app/resource.go) ·
 [Application schema](../../../api/infraops/v2/service.proto)
