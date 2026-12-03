@@ -100,25 +100,60 @@ func TestApplicationReturnsResourceErrors(t *testing.T) {
 	}
 }
 
-func TestApplicationMediumResourceProfile(t *testing.T) {
-	stub := &test.ResourceStub{}
-	application := app.ConvertApplication(&v2.Application{
-		Kind:      "api",
-		Name:      "test",
-		Namespace: "test",
-		Domain:    "test.com",
-		Version:   "1.0.0",
-		Resource:  "medium",
-		Replicas:  1,
-	})
-	run := func(ctx *pulumi.Context) error {
-		return app.CreateApplication(ctx, application)
-	}
+func TestApplicationResourceProfiles(t *testing.T) {
+	for _, tt := range []struct {
+		name           string
+		cpuRequest     string
+		cpuLimit       string
+		memoryRequest  string
+		memoryLimit    string
+		storageRequest string
+		storageLimit   string
+	}{
+		{
+			name:       "small",
+			cpuRequest: "125m", cpuLimit: "250m",
+			memoryRequest: "64Mi", memoryLimit: "128Mi",
+			storageRequest: "1Gi", storageLimit: "2Gi",
+		},
+		{
+			name:       "medium",
+			cpuRequest: "250m", cpuLimit: "500m",
+			memoryRequest: "256Mi", memoryLimit: "512Mi",
+			storageRequest: "2Gi", storageLimit: "4Gi",
+		},
+		{
+			name:       "large",
+			cpuRequest: "500m", cpuLimit: "1",
+			memoryRequest: "512Mi", memoryLimit: "1Gi",
+			storageRequest: "4Gi", storageLimit: "8Gi",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stub := &test.ResourceStub{}
+			application := app.ConvertApplication(&v2.Application{
+				Kind:      "api",
+				Name:      "test",
+				Namespace: "test",
+				Domain:    "test.com",
+				Version:   "1.0.0",
+				Resource:  tt.name,
+				Replicas:  1,
+			})
+			run := func(ctx *pulumi.Context) error {
+				return app.CreateApplication(ctx, application)
+			}
 
-	require.NoError(t, pulumi.RunErr(run, pulumi.WithMocks("project", "stack", stub)))
-	deployment := resourceOf(t, stub, deploymentResourceType)
-	require.Equal(t, "256Mi", resourceRequest(deployment, "memory"))
-	require.Equal(t, "512Mi", resourceLimit(deployment, "memory"))
+			require.NoError(t, pulumi.RunErr(run, pulumi.WithMocks("project", "stack", stub)))
+			deployment := resourceOf(t, stub, deploymentResourceType)
+			require.Equal(t, tt.cpuRequest, resourceRequest(deployment, "cpu"))
+			require.Equal(t, tt.cpuLimit, resourceLimit(deployment, "cpu"))
+			require.Equal(t, tt.memoryRequest, resourceRequest(deployment, "memory"))
+			require.Equal(t, tt.memoryLimit, resourceLimit(deployment, "memory"))
+			require.Equal(t, tt.storageRequest, resourceRequest(deployment, "ephemeral-storage"))
+			require.Equal(t, tt.storageLimit, resourceLimit(deployment, "ephemeral-storage"))
+		})
+	}
 }
 
 func TestApplicationAllowsExplicitZeroReplicas(t *testing.T) {
