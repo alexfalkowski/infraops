@@ -36,6 +36,12 @@ telemetry:
     level: info
     protocol: grpc
     endpoint: localhost:9090
+  metrics:
+    kind: otlp
+    protocol: grpc
+    endpoint: localhost:9090
+    headers:
+      metrics-origin: env:SERVICE_NAME
   tracer:
     kind: otlp
     protocol: grpc
