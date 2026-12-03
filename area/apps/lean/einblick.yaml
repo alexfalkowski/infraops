@@ -40,7 +40,6 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: localhost:9090
-    max_export_batch_size: 64
     headers:
       trace-origin: env:SERVICE_NAME
 transport:
