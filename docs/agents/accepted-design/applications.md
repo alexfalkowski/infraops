@@ -38,6 +38,15 @@ limits. Einblick uses `large` to give telemetry ingestion more CPU headroom.
 [Resource profiles](../../../internal/app/resource.go) ·
 [Application schema](../../../api/infraops/v2/service.proto)
 
+## Einblick trace exports
+
+Production uses the OpenTelemetry default batch size for Einblick's own trace
+exports. Einblick v2.30.0 batches span lookups and writes on ingestion, so
+production dropped the temporary 64-span export cap.
+
+[Production configuration](../../../area/apps/lean/einblick.yaml) ·
+[Einblick trace ingestion change](https://github.com/alexfalkowski/einblick/pull/115)
+
 ## ConfigMap sources
 
 App ConfigMaps read `<namespace>/<app>.yaml` relative to the Pulumi working
