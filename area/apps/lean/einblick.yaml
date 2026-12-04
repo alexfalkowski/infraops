@@ -25,11 +25,16 @@ health:
 id:
   kind: ksuid
 services:
-  - abgleich
-  - bezeichner
-  - einblick
-  - standort
-  - web
+  - id: abgleich
+    transports: [http]
+  - id: bezeichner
+    transports: [http, grpc]
+  - id: einblick
+    transports: [http, grpc]
+  - id: standort
+    transports: [http, grpc]
+  - id: web
+    transports: [http]
 telemetry:
   logger:
     kind: otlp
