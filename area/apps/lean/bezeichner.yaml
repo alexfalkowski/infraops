@@ -30,10 +30,14 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: einblick.lean.svc.cluster.local:9090
+    interval: 1m
   tracer:
     kind: otlp
     protocol: grpc
     endpoint: einblick.lean.svc.cluster.local:9090
+    sampler:
+      kind: ratio
+      ratio: 0.1
 transport:
   http:
     limiter:
