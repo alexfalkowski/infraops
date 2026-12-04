@@ -51,7 +51,7 @@
           path: /staging
         }
         data: {
-          capacity: 1Gi
+          capacity: 4Gi
           path: /data
         }
       }
