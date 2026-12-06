@@ -25,8 +25,8 @@
     {
       name: einblick
       region: EEUR
-      expiration: 168h
-      lock_duration: 168h
+      expiration: 72h
+      lock_duration: 72h
     }
   ]
 }

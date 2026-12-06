@@ -1,9 +1,9 @@
 environment: production
 queries:
   max_results: 100
-  max_range: 168h
+  max_range: 72h
   timeout: 5s
-  retention: 168h
+  retention: 72h
 duckdb:
   path: /data/recent.duckdb
   memory_limit: 384MiB
