@@ -1,12 +1,14 @@
 package app
 
 import (
+	"time"
+
 	"github.com/alexfalkowski/infraops/v2/internal/inputs"
 	cv1 "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/core/v1"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-func containers(app *App) cv1.ContainerArray {
+func containers(app *App, startupTimeout time.Duration) cv1.ContainerArray {
 	volumeMounts := cv1.VolumeMountArray{
 		cv1.VolumeMountArgs{
 			MountPath: pulumi.String(configMatchingFilePath(app.Name)),
@@ -36,7 +38,7 @@ func containers(app *App) cv1.ContainerArray {
 		Ports:           containerPorts(app),
 		LivenessProbe:   httpProbe(probePath(app.Name, "livez")),
 		ReadinessProbe:  httpProbe(probePath(app.Name, "readyz")),
-		StartupProbe:    tcpProbe(),
+		StartupProbe:    startupProbe(startupTimeout),
 		Lifecycle:       preStopDelay(),
 		Resources:       createResources(app),
 		SecurityContext: containerSecurity(),
