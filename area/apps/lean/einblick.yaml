@@ -6,7 +6,7 @@ queries:
   retention: 72h
 duckdb:
   path: /data/recent.duckdb
-  memory_limit: 384MiB
+  memory_limit: 1024MiB
   threads: 1
 backup:
   workspace: /staging
