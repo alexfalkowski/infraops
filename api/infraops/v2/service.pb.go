@@ -197,7 +197,7 @@ type Application struct {
 	// Implementation mapping (current):
 	//   - "small" (default): cpu 125m-250m, memory 64Mi-128Mi, ephemeral-storage 1Gi-2Gi
 	//   - "medium": cpu 250m-500m, memory 256Mi-512Mi, ephemeral-storage 2Gi-4Gi
-	//   - "large": cpu 500m-1, memory 512Mi-1Gi, ephemeral-storage 4Gi-8Gi
+	//   - "large": cpu 500m-1, memory 1Gi-2Gi, ephemeral-storage 4Gi-8Gi
 	//
 	// If an unknown value is provided, the implementation falls back to "small".
 	Resource string `protobuf:"bytes,7,opt,name=resource,proto3" json:"resource,omitempty"`
