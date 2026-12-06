@@ -32,8 +32,9 @@ sets CPU requests and limits to `125m` and `250m`, memory to `64Mi` and `128Mi`,
 and ephemeral storage to `1Gi` and `2Gi`.
 
 The `medium` profile requests `250m` CPU with a `500m` limit. The `large`
-profile doubles `medium`'s CPU, memory and ephemeral storage requests and
-limits. Einblick uses `large` to give telemetry ingestion more CPU headroom.
+profile doubles `medium`'s CPU and ephemeral storage requests and limits. It
+requests `1Gi` of memory with a `2Gi` limit. Einblick uses `large` for CPU
+headroom during telemetry ingestion and memory headroom during backup.
 
 [Resource profiles](../../../internal/app/resource.go) ·
 [Application schema](../../../api/infraops/v2/service.proto)

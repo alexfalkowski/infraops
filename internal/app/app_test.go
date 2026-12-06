@@ -125,7 +125,7 @@ func TestApplicationResourceProfiles(t *testing.T) {
 		{
 			name:       "large",
 			cpuRequest: "500m", cpuLimit: "1",
-			memoryRequest: "512Mi", memoryLimit: "1Gi",
+			memoryRequest: "1Gi", memoryLimit: "2Gi",
 			storageRequest: "4Gi", storageLimit: "8Gi",
 		},
 	} {
