@@ -21,6 +21,16 @@ same input.
 
 [Cloudflare account input](../../../internal/cf/cf.go)
 
+## Einblick backup retention
+
+The Einblick R2 bucket expires completed backups 72 hours after upload and
+protects them against deletion and overwrites during that window. This keeps
+roughly three daily recovery points and leaves more room in R2's monthly free
+storage allowance.
+
+[Einblick bucket configuration](../../../area/cf/cf.hjson) ·
+[R2 retention and locks](../../providers.md#-r2-bucket-locks)
+
 ## GitHub branch protection
 
 The solo-maintainer workflow requires zero approving pull request reviews on
