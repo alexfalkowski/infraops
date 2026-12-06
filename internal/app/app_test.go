@@ -176,6 +176,68 @@ func TestApplicationAllowsExplicitZeroReplicas(t *testing.T) {
 	require.Zero(t, test.Property(t, deploymentSpec(deployment), "replicas").NumberValue())
 }
 
+func TestApplicationStartupProbeFailureThreshold(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		timeout   string
+		threshold int
+	}{
+		{name: "empty uses five failures", timeout: "", threshold: 5},
+		{name: "fractional period rounds up", timeout: "50s1ns", threshold: 6},
+		{name: "short timeout allows one failure", timeout: "1ns", threshold: 1},
+		{name: "eight-minute maximum", timeout: "8m", threshold: 48},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stub := &test.ResourceStub{}
+			application := app.ConvertApplication(&v2.Application{
+				Kind:           "worker",
+				Name:           "test",
+				Namespace:      "test",
+				Version:        "1.0.0",
+				Replicas:       1,
+				StartupTimeout: tt.timeout,
+			})
+			run := func(ctx *pulumi.Context) error {
+				return app.CreateApplication(ctx, application)
+			}
+
+			require.NoError(t, test.RunWithMocks(run, stub))
+			deployment := resourceOf(t, stub, deploymentResourceType)
+			probe := test.Property(t, container(deployment), "startupProbe").ObjectValue()
+			require.Equal(t, tt.threshold, int(test.Property(t, probe, "failureThreshold").NumberValue()))
+		})
+	}
+}
+
+func TestApplicationRejectsInvalidStartupTimeout(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		timeout string
+		message string
+	}{
+		{name: "malformed", timeout: "soon", message: "invalid duration"},
+		{name: "zero", timeout: "0s", message: "must be a positive duration"},
+		{name: "negative", timeout: "-1s", message: "must be a positive duration"},
+		{name: "above maximum", timeout: "8m1ns", message: "must not exceed 8m"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stub := &test.ResourceStub{}
+			application := app.ConvertApplication(&v2.Application{
+				Name:           "test",
+				StartupTimeout: tt.timeout,
+			})
+			run := func(ctx *pulumi.Context) error {
+				return app.CreateApplication(ctx, application)
+			}
+
+			err := test.RunWithMocks(run, stub)
+			require.ErrorContains(t, err, "application test: startup_timeout")
+			require.ErrorContains(t, err, tt.message)
+			require.Empty(t, stub.Resources(serviceAccountResourceType))
+		})
+	}
+}
+
 func TestApplicationDeploymentStrategy(t *testing.T) {
 	for _, tt := range []struct {
 		expected          map[string]any

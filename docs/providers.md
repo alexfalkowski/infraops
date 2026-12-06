@@ -42,9 +42,9 @@ domain waits for bucket creation in the same update.
 
 ### ⏳ R2 object expiration
 
-Set `expiration` on a bucket to expire every object by its stored object
-age. For example, this Cloudflare configuration expires objects after
-seven days.
+Set `expiration` on a bucket to expire completed objects and abort incomplete
+multipart uploads. The age starts at upload for completed objects and at
+initiation for incomplete uploads. This example sets both to seven days.
 
 ```hjson
 {
@@ -72,9 +72,8 @@ objects. Shortening the duration can make existing objects eligible for
 deletion. See [Cloudflare object lifecycles](https://developers.cloudflare.com/r2/buckets/object-lifecycles/).
 
 Use a Cloudflare token with `Workers R2 Storage Write` permission. The
-lifecycle resource replaces the complete rule set and retains the default
-seven-day incomplete multipart upload cleanup. Review existing rules before
-adopting it. See the [Cloudflare lifecycle API](https://developers.cloudflare.com/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/).
+lifecycle resource replaces the complete rule set. Review existing rules
+before adopting it. See the [Cloudflare lifecycle API](https://developers.cloudflare.com/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/).
 
 > [!WARNING]
 > Removing a previously applied `expiration` value, including during a

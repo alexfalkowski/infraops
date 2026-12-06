@@ -395,7 +395,8 @@ func requireLifecycle(t *testing.T, lifecycles []resource.PropertyMap, bucket st
 	multipart := test.Property(t, rule, "abortMultipartUploadsTransition").ObjectValue()
 	condition = test.Property(t, multipart, "condition").ObjectValue()
 	require.Equal(t, "Age", test.Property(t, condition, "type").StringValue())
-	require.Equal(t, int64(604800), int64(test.Property(t, condition, "maxAge").NumberValue()), "retain default multipart cleanup")
+	require.Equal(t, seconds, int64(test.Property(t, condition, "maxAge").NumberValue()),
+		"multipart cleanup must use the configured expiration")
 }
 
 func requireBucketLock(t *testing.T, locks []resource.PropertyMap, bucket string, seconds int64) {

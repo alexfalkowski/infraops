@@ -31,6 +31,14 @@ Application field renumbering and named storage schema change. Retain the
 step for re-enabling against the updated `master` baseline. `make api-breaking`
 remains available for local comparison, and `make api-lint` runs in CI.
 
+`Application.startup_timeout` follows `strategy` at field 10. The field order
+intentionally moves `secrets`, `env_vars`, and `storage` to fields 11–13 and
+breaks binary protobuf compatibility with the preceding schema.
+
+The release image adopts the updated `cmd/bump` after the InfraOps release
+that adds `startup_timeout`. The [configuration guide](../../configuration.md#application-startup)
+covers the handoff for application release pipelines.
+
 Schema changes require `make api-generate` and the resulting `service.pb.go` in
 the same change. Treat the absence of a CI regeneration-and-diff step as a
 generated-code freshness gap only when there is additional evidence.

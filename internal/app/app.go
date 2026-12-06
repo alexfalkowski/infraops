@@ -2,14 +2,18 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	v2 "github.com/alexfalkowski/infraops/v2/api/infraops/v2"
 	"github.com/alexfalkowski/infraops/v2/internal/config"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
+
+const maxStartupTimeout = 8 * time.Minute
 
 // ErrVersionMismatch indicates that an application's deployed version does not match the
 // configured version.
@@ -39,16 +43,17 @@ func WriteConfiguration(path string, configuration *v2.Kubernetes) error {
 // structures that are later used to create Kubernetes resources.
 func ConvertApplication(a *v2.Application) *App {
 	app := &App{
-		ID:        a.GetId(),
-		Kind:      a.GetKind(),
-		Name:      a.GetName(),
-		Namespace: a.GetNamespace(),
-		Domain:    a.GetDomain(),
-		Version:   a.GetVersion(),
-		Strategy:  a.GetStrategy(),
-		Replicas:  a.GetReplicas(),
-		Resources: resources.Resources(a.GetResource()),
-		Secrets:   a.GetSecrets(),
+		ID:             a.GetId(),
+		Kind:           a.GetKind(),
+		Name:           a.GetName(),
+		Namespace:      a.GetNamespace(),
+		Domain:         a.GetDomain(),
+		Version:        a.GetVersion(),
+		Strategy:       a.GetStrategy(),
+		StartupTimeout: a.GetStartupTimeout(),
+		Replicas:       a.GetReplicas(),
+		Resources:      resources.Resources(a.GetResource()),
+		Secrets:        a.GetSecrets(),
 	}
 
 	storage := a.GetStorage()
@@ -82,7 +87,13 @@ func ConvertApplication(a *v2.Application) *App {
 //
 // The Deployment depends on the ServiceAccount, ConfigMap, and storage claims so Pulumi
 // orders their operations before the rollout. Any error aborts creation and is returned.
+// Invalid startup timeouts are rejected before registering resources.
 func CreateApplication(ctx *pulumi.Context, app *App) error {
+	startupTimeout, err := app.GetStartupTimeout()
+	if err != nil {
+		return err
+	}
+
 	account, err := createServiceAccount(ctx, app)
 	if err != nil {
 		return err
@@ -105,7 +116,8 @@ func CreateApplication(ctx *pulumi.Context, app *App) error {
 		return err
 	}
 
-	if err := createDeployment(ctx, account, config, app, claims); err != nil {
+	pod := podSpec(app, account.Metadata.Name().Elem(), config.Metadata.Name().Elem(), startupTimeout)
+	if err := createDeployment(ctx, app, pod, claims); err != nil {
 		return err
 	}
 
@@ -153,6 +165,10 @@ type App struct {
 	// Other values are rejected when creating the deployment. Recreate does not limit replicas.
 	Strategy string
 
+	// StartupTimeout is the approximate startup allowance, a positive Go duration of at most eight minutes.
+	// An empty string uses the default five-failure threshold for the TCP startup probe.
+	StartupTimeout string
+
 	// Secrets is a list of secret names referenced by this application.
 	Secrets []string
 
@@ -164,6 +180,26 @@ type App struct {
 
 	// Replicas is the fixed number of application pods to run. Zero runs no pods.
 	Replicas int32
+}
+
+// GetStartupTimeout returns the configured startup allowance as a duration.
+// An empty setting returns zero. Values outside (0, 8m] and malformed durations return an error.
+func (a *App) GetStartupTimeout() (time.Duration, error) {
+	if a.StartupTimeout == "" {
+		return 0, nil
+	}
+
+	duration, err := time.ParseDuration(a.StartupTimeout)
+	if err != nil {
+		return 0, fmt.Errorf("application %s: startup_timeout: %w", a.Name, err)
+	}
+	if duration <= 0 {
+		return 0, fmt.Errorf("application %s: startup_timeout must be a positive duration", a.Name)
+	}
+	if duration > maxStartupTimeout {
+		return 0, fmt.Errorf("application %s: startup_timeout must not exceed %s", a.Name, maxStartupTimeout)
+	}
+	return duration, nil
 }
 
 // HasResources reports whether the application has resource requirements configured.

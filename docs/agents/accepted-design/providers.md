@@ -26,7 +26,8 @@ same input.
 The Einblick R2 bucket expires completed backups 72 hours after upload and
 protects them against deletion and overwrites during that window. This keeps
 roughly three daily recovery points and leaves more room in R2's monthly free
-storage allowance.
+storage allowance. The bucket's `expiration` also controls when R2 aborts
+incomplete multipart uploads, measured from initiation.
 
 [Einblick bucket configuration](../../../area/cf/cf.hjson) ·
 [R2 retention and locks](../../providers.md#-r2-bucket-locks)

@@ -110,6 +110,12 @@ message Application {
   // applications requiring an exclusive writer must also keep replicas at one.
   string strategy = 9;
 
+  // Startup timeout sets an approximate startup allowance for the TCP probe on port 8080.
+  // Use a positive Go duration of at most 8 minutes to leave time for readiness in the 10-minute rollout window.
+  // Divide the duration by the 10-second probe period and round up to get the failure threshold.
+  // Omission or an empty value allows five failures.
+  string startup_timeout = 10;
+
   // Secrets is a list of existing logical secret names referenced by this application.
   //
   // Clarification:
@@ -123,17 +129,17 @@ message Application {
   // The apps program does not create Secret objects or define Secret keys. For internal apps, each
   // name is expected to exist as a Kubernetes Secret named "<secretName>-secret" and is mounted at
   // "/etc/secrets/<secretName>".
-  repeated string secrets = 10;
+  repeated string secrets = 11;
 
   // EnvVars is the list of environment variables to inject into the application container.
-  repeated EnvVar env_vars = 11;
+  repeated EnvVar env_vars = 12;
 
   // Storage maps volume keys to writable persistent filesystems. Keys use lowercase ASCII
   // letters and digits. Each key is appended to the application name with a hyphen to form
   // the claim name, which must be a Kubernetes DNS label of at most 63 characters. Mount
   // paths must be distinct. Omit storage for apps without persistent volumes. Configure
   // the rollout strategy separately for exclusive writers.
-  map<string, Storage> storage = 12;
+  map<string, Storage> storage = 13;
 }
 
 // Kubernetes is the top-level configuration for the `area/apps` Pulumi program.
@@ -301,10 +307,10 @@ message Bucket {
   // Zone is optional; when present, it enables provisioning of an R2 custom domain for the bucket.
   optional BucketZone zone = 3;
 
-  // Expiration optionally expires all objects by object age using Go duration syntax (for example "168h").
+  // Expiration optionally expires objects and aborts incomplete multipart uploads using Go duration syntax.
   // It must be a positive whole number of seconds within the time.Duration range; "7d" is unsupported.
   // Omission creates no lifecycle resource. Updates apply to existing objects; deletion is asynchronous.
-  // This manages the complete lifecycle rule set, retaining seven-day incomplete multipart cleanup.
+  // This manages the complete lifecycle rule set. Incomplete uploads age from initiation.
   // Removing a previously applied value leaves rules active with the pinned provider; disable/remove
   // them in Cloudflare before omission. This does not enforce event-age retention; see README.md.
   optional string expiration = 4;

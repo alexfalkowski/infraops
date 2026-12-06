@@ -29,7 +29,7 @@ type Bucket struct {
 	// Zone is optional; when nil, no custom domain is created for the bucket.
 	Zone *BucketZone
 
-	// Expiration optionally expires all objects by age using Go duration syntax.
+	// Expiration optionally expires objects and aborts incomplete uploads by age.
 	// Configured values must be positive whole seconds within the time.Duration range.
 	// Nil creates no lifecycle resource, but does not remove previously applied remote rules.
 	Expiration *string
@@ -76,7 +76,7 @@ func ConvertBucket(bucket *v2.Bucket) *Bucket {
 //
 // Explicit expiration and lock durations use Go duration syntax and must be positive whole seconds.
 // Invalid durations return an error before registering resources.
-// The lifecycle owns the full lifecycle rule set and keeps seven-day incomplete multipart cleanup.
+// The lifecycle owns the full rule set and applies expiration to objects and incomplete uploads.
 // The lock owns the full bucket lock rule set. The pinned provider leaves remote rules active
 // when the corresponding lifecycle or lock setting is removed.
 // A non-nil Zone also creates a custom domain using Zone.ID and Zone.Domain.
@@ -152,11 +152,10 @@ func newLifecycle(ctx *pulumi.Context, created *cloudflare.R2Bucket, expiration 
 						MaxAge: pulumi.Int(expiration / time.Second),
 					},
 				},
-				// Replacing the rule set must retain R2's default incomplete multipart cleanup.
 				AbortMultipartUploadsTransition: &cloudflare.R2BucketLifecycleRuleAbortMultipartUploadsTransitionArgs{
 					Condition: &cloudflare.R2BucketLifecycleRuleAbortMultipartUploadsTransitionConditionArgs{
 						Type:   pulumi.String("Age"),
-						MaxAge: pulumi.Int(604800),
+						MaxAge: pulumi.Int(expiration / time.Second),
 					},
 				},
 			},

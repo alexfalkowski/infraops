@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/alexfalkowski/infraops/v2/internal/inputs"
 	av1 "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/apps/v1"
@@ -10,7 +11,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-func createDeployment(ctx *pulumi.Context, account *cv1.ServiceAccount, config *cv1.ConfigMap, app *App, claims []pulumi.Resource) error {
+func createDeployment(ctx *pulumi.Context, app *App, pod cv1.PodSpecArgs, claims []pulumi.Resource) error {
 	var strategy av1.DeploymentStrategyArgs
 	switch app.Strategy {
 	case "", "rolling":
@@ -22,18 +23,6 @@ func createDeployment(ctx *pulumi.Context, account *cv1.ServiceAccount, config *
 		strategy.Type = pulumi.String("Recreate")
 	default:
 		return fmt.Errorf("application %s: unsupported strategy %q", app.Name, app.Strategy)
-	}
-
-	volumes := createSecretVolumes(config.Metadata.Name().Elem(), app)
-	for _, storage := range app.Storage {
-		name := pulumi.String(storage.claimName(app.Name))
-		volumes = append(volumes, cv1.VolumeArgs{
-			Name: name,
-			PersistentVolumeClaim: cv1.PersistentVolumeClaimVolumeSourceArgs{
-				ClaimName: name,
-				ReadOnly:  inputs.No,
-			},
-		})
 	}
 
 	m := metadata(app, matchLabels(app), deploymentLabels(app))
@@ -48,17 +37,33 @@ func createDeployment(ctx *pulumi.Context, account *cv1.ServiceAccount, config *
 				Metadata: mv1.ObjectMetaArgs{
 					Labels: merge(matchLabels(app), recommendedLabels(app), deploymentLabels(app)),
 				},
-				Spec: cv1.PodSpecArgs{
-					ServiceAccountName:            account.Metadata.Name().Elem(),
-					SecurityContext:               podSecurity(),
-					TerminationGracePeriodSeconds: pulumi.Int(35),
-					Volumes:                       volumes,
-					Containers:                    containers(app),
-				},
+				Spec: pod,
 			},
 		},
 	}
 	_, err := av1.NewDeployment(ctx, app.Name, args, pulumi.DependsOn(claims))
 
 	return err
+}
+
+func podSpec(app *App, accountName, configName pulumi.StringInput, startupTimeout time.Duration) cv1.PodSpecArgs {
+	volumes := createSecretVolumes(configName, app)
+	for _, storage := range app.Storage {
+		name := pulumi.String(storage.claimName(app.Name))
+		volumes = append(volumes, cv1.VolumeArgs{
+			Name: name,
+			PersistentVolumeClaim: cv1.PersistentVolumeClaimVolumeSourceArgs{
+				ClaimName: name,
+				ReadOnly:  inputs.No,
+			},
+		})
+	}
+
+	return cv1.PodSpecArgs{
+		ServiceAccountName:            accountName,
+		SecurityContext:               podSecurity(),
+		TerminationGracePeriodSeconds: pulumi.Int(35),
+		Volumes:                       volumes,
+		Containers:                    containers(app, startupTimeout),
+	}
 }

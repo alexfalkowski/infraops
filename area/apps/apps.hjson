@@ -36,6 +36,7 @@
       resource: large
       replicas: 1
       strategy: recreate
+      startup_timeout: 7m30s
       secrets: [
         einblick
       ]

@@ -212,6 +212,11 @@ type Application struct {
 	// Recreate does not limit replicas or prevent overlap outside deployment rollouts;
 	// applications requiring an exclusive writer must also keep replicas at one.
 	Strategy string `protobuf:"bytes,9,opt,name=strategy,proto3" json:"strategy,omitempty"`
+	// Startup timeout sets an approximate startup allowance for the TCP probe on port 8080.
+	// Use a positive Go duration of at most 8 minutes to leave time for readiness in the 10-minute rollout window.
+	// Divide the duration by the 10-second probe period and round up to get the failure threshold.
+	// Omission or an empty value allows five failures.
+	StartupTimeout string `protobuf:"bytes,10,opt,name=startup_timeout,json=startupTimeout,proto3" json:"startup_timeout,omitempty"`
 	// Secrets is a list of existing logical secret names referenced by this application.
 	//
 	// Clarification:
@@ -225,15 +230,15 @@ type Application struct {
 	// The apps program does not create Secret objects or define Secret keys. For internal apps, each
 	// name is expected to exist as a Kubernetes Secret named "<secretName>-secret" and is mounted at
 	// "/etc/secrets/<secretName>".
-	Secrets []string `protobuf:"bytes,10,rep,name=secrets,proto3" json:"secrets,omitempty"`
+	Secrets []string `protobuf:"bytes,11,rep,name=secrets,proto3" json:"secrets,omitempty"`
 	// EnvVars is the list of environment variables to inject into the application container.
-	EnvVars []*EnvVar `protobuf:"bytes,11,rep,name=env_vars,json=envVars,proto3" json:"env_vars,omitempty"`
+	EnvVars []*EnvVar `protobuf:"bytes,12,rep,name=env_vars,json=envVars,proto3" json:"env_vars,omitempty"`
 	// Storage maps volume keys to writable persistent filesystems. Keys use lowercase ASCII
 	// letters and digits. Each key is appended to the application name with a hyphen to form
 	// the claim name, which must be a Kubernetes DNS label of at most 63 characters. Mount
 	// paths must be distinct. Omit storage for apps without persistent volumes. Configure
 	// the rollout strategy separately for exclusive writers.
-	Storage       map[string]*Storage `protobuf:"bytes,12,rep,name=storage,proto3" json:"storage,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Storage       map[string]*Storage `protobuf:"bytes,13,rep,name=storage,proto3" json:"storage,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,6 +332,13 @@ func (x *Application) GetReplicas() int32 {
 func (x *Application) GetStrategy() string {
 	if x != nil {
 		return x.Strategy
+	}
+	return ""
+}
+
+func (x *Application) GetStartupTimeout() string {
+	if x != nil {
+		return x.StartupTimeout
 	}
 	return ""
 }
@@ -1001,10 +1013,10 @@ type Bucket struct {
 	Region string `protobuf:"bytes,2,opt,name=region,proto3" json:"region,omitempty"`
 	// Zone is optional; when present, it enables provisioning of an R2 custom domain for the bucket.
 	Zone *BucketZone `protobuf:"bytes,3,opt,name=zone,proto3,oneof" json:"zone,omitempty"`
-	// Expiration optionally expires all objects by object age using Go duration syntax (for example "168h").
+	// Expiration optionally expires objects and aborts incomplete multipart uploads using Go duration syntax.
 	// It must be a positive whole number of seconds within the time.Duration range; "7d" is unsupported.
 	// Omission creates no lifecycle resource. Updates apply to existing objects; deletion is asynchronous.
-	// This manages the complete lifecycle rule set, retaining seven-day incomplete multipart cleanup.
+	// This manages the complete lifecycle rule set. Incomplete uploads age from initiation.
 	// Removing a previously applied value leaves rules active with the pinned provider; disable/remove
 	// them in Cloudflare before omission. This does not enforce event-age retention; see README.md.
 	Expiration *string `protobuf:"bytes,4,opt,name=expiration,proto3,oneof" json:"expiration,omitempty"`
@@ -1295,7 +1307,7 @@ const file_infraops_v2_service_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"9\n" +
 	"\aStorage\x12\x1a\n" +
 	"\bcapacity\x18\x01 \x01(\tR\bcapacity\x12\x12\n" +
-	"\x04path\x18\x02 \x01(\tR\x04path\"\xc6\x03\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"\xef\x03\n" +
 	"\vApplication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
@@ -1305,11 +1317,12 @@ const file_infraops_v2_service_proto_rawDesc = "" +
 	"\aversion\x18\x06 \x01(\tR\aversion\x12\x1a\n" +
 	"\bresource\x18\a \x01(\tR\bresource\x12\x1a\n" +
 	"\breplicas\x18\b \x01(\x05R\breplicas\x12\x1a\n" +
-	"\bstrategy\x18\t \x01(\tR\bstrategy\x12\x18\n" +
-	"\asecrets\x18\n" +
-	" \x03(\tR\asecrets\x12.\n" +
-	"\benv_vars\x18\v \x03(\v2\x13.infraops.v2.EnvVarR\aenvVars\x12?\n" +
-	"\astorage\x18\f \x03(\v2%.infraops.v2.Application.StorageEntryR\astorage\x1aP\n" +
+	"\bstrategy\x18\t \x01(\tR\bstrategy\x12'\n" +
+	"\x0fstartup_timeout\x18\n" +
+	" \x01(\tR\x0estartupTimeout\x12\x18\n" +
+	"\asecrets\x18\v \x03(\tR\asecrets\x12.\n" +
+	"\benv_vars\x18\f \x03(\v2\x13.infraops.v2.EnvVarR\aenvVars\x12?\n" +
+	"\astorage\x18\r \x03(\v2%.infraops.v2.Application.StorageEntryR\astorage\x1aP\n" +
 	"\fStorageEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12*\n" +
 	"\x05value\x18\x02 \x01(\v2\x14.infraops.v2.StorageR\x05value:\x028\x01\"d\n" +

@@ -11,11 +11,16 @@ duckdb:
 backup:
   workspace: /staging
   prefix: snapshots/v1
+  restore_timeout: 6m
   retry_delay: 1m
   r2:
     client:
       endpoint: https://561357e2a2b66ddfeabd46e2965d2c67.r2.cloudflarestorage.com
-      timeout: 2m
+      timeout: 5m
+      retry:
+        attempts: 3
+        strategy: exponential
+        backoff: 1s
     bucket: einblick
     region: auto
     access_key_id: file:/etc/secrets/einblick/r2-access-key-id

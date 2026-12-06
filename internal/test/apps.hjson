@@ -9,6 +9,7 @@
       domain: example.net
       version: "9.9.9"
       resource: small
+      startup_timeout: "90s"
       secrets: [
         database
       ]

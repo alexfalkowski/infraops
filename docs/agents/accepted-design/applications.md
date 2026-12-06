@@ -58,6 +58,19 @@ rows after a verified snapshot covers them.
 [Production configuration](../../../area/apps/lean/einblick.yaml) ·
 [Einblick retention requirements](https://github.com/alexfalkowski/einblick/blob/v2.48.0/docs/requirements.md#85-retention-and-delivery-semantics)
 
+## Einblick startup recovery
+
+Production allows 5 minutes per R2 HTTP request and 6 minutes for the full
+DuckDB snapshot restore. Einblick's 7-minute 30-second startup probe allowance
+leaves additional time for migrations and server startup after recovery.
+
+Application startup allowances are capped at eight minutes to fit the default
+ten-minute Kubernetes and Pulumi rollout deadlines. The configuration guide
+and startup probe tests use examples independent of the production app list.
+
+[Application configuration](../../../area/apps/apps.hjson) ·
+[Production configuration](../../../area/apps/lean/einblick.yaml)
+
 ## ConfigMap sources
 
 App ConfigMaps read `<namespace>/<app>.yaml` relative to the Pulumi working
