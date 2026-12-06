@@ -74,7 +74,7 @@
       name: web
       namespace: lean
       domain: lean-thoughts.com
-      version: 2.26.0
+      version: 2.27.0
       resource: small
       replicas: 2
       strategy: rolling
