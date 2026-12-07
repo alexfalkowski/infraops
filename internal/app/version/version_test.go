@@ -5,8 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alexfalkowski/infraops/v2/internal/app"
+	v2 "github.com/alexfalkowski/infraops/v2/api/infraops/v2"
 	"github.com/alexfalkowski/infraops/v2/internal/app/version"
+	"github.com/alexfalkowski/infraops/v2/internal/config"
 	"github.com/stretchr/testify/require"
 )
 
@@ -15,10 +16,10 @@ func TestValidUpdate(t *testing.T) {
 
 	require.NoError(t, version.Update("app1", "2.0.0", path))
 
-	config, err := app.ReadConfiguration(path)
-	require.NoError(t, err)
+	var configuration v2.Kubernetes
+	require.NoError(t, config.Read(path, &configuration))
 
-	applications := config.GetApplications()
+	applications := configuration.GetApplications()
 	require.Len(t, applications, 2)
 	require.Equal(t, "app1", applications[0].GetName())
 	require.Equal(t, "2.0.0", applications[0].GetVersion())
