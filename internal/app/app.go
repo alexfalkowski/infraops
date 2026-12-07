@@ -30,13 +30,6 @@ func ReadConfiguration(path string) (*v2.Kubernetes, error) {
 	return &configuration, config.Read(path, &configuration)
 }
 
-// WriteConfiguration writes configuration to path in the repository's canonical HJSON form.
-//
-// The underlying writer preserves the destination file mode and appends a trailing newline.
-func WriteConfiguration(path string, configuration *v2.Kubernetes) error {
-	return config.Write(path, configuration)
-}
-
 // ConvertApplication converts a protobuf v2.Application into the internal App model.
 //
 // This conversion normalizes optional fields (for example env vars) into Go-friendly
