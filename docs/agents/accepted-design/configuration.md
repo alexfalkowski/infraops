@@ -6,6 +6,8 @@ Part of the [accepted-design index](../accepted-design.md).
 
 `cmd/bump` is an internal automation helper. Automation supplies a semantic
 version through `-v`, which the helper writes as supplied.
+The version updater reads and writes `v2.Kubernetes` through `internal/config`
+to keep the `cmd/bump` build independent of Pulumi.
 
 Other testing environments verify the CLI behavior of `cmd/bump` and
 `cmd/format`. Existing in-repo tests cover version updates and rejection of a
@@ -13,6 +15,7 @@ mismatched format kind. Limit test-gap findings to behavior with a concrete
 coverage gap beyond the absence of an in-repo command-level suite.
 
 [Bump command](../../../cmd/bump/bump.go) ·
+[Version updater](../../../internal/app/version/version.go) ·
 [Version tests](../../../internal/app/version/version_test.go) ·
 [Format tests](../../../cmd/format/format_test.go)
 
