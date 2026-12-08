@@ -58,6 +58,14 @@ rows after a verified snapshot covers them.
 [Production configuration](../../../area/apps/lean/einblick.yaml) ·
 [Einblick retention requirements](https://github.com/alexfalkowski/einblick/blob/v2.48.0/docs/requirements.md#85-retention-and-delivery-semantics)
 
+## Einblick backup compression
+
+Production explicitly uses Zstandard for new backup snapshots. This matches
+the Einblick v2.58.0 default and keeps the codec choice visible during upgrades.
+
+[Production configuration](../../../area/apps/lean/einblick.yaml) ·
+[Einblick v2.58.0 backup configuration](https://github.com/alexfalkowski/einblick/blob/v2.58.0/docs/configuration.md)
+
 ## Einblick startup recovery
 
 Production allows 5 minutes per R2 HTTP request and 6 minutes for the full
