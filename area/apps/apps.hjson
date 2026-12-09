@@ -63,7 +63,7 @@
       name: standort
       namespace: lean
       domain: lean-thoughts.com
-      version: 3.27.0
+      version: 3.28.0
       resource: small
       replicas: 2
       strategy: rolling
