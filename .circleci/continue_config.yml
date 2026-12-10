@@ -34,7 +34,7 @@ commands:
 executors:
   go:
     docker:
-      - image: alexfalkowski/go:5.31
+      - image: alexfalkowski/go:5.32
   release:
     docker:
       - image: alexfalkowski/release:8.64
@@ -43,7 +43,7 @@ executors:
       - image: alpine:latest
   k8s:
     docker:
-      - image: alexfalkowski/k8s:5.20
+      - image: alexfalkowski/k8s:5.22
 
 jobs:
   build:
