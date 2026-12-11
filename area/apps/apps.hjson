@@ -32,7 +32,7 @@
       name: einblick
       namespace: lean
       domain: lean-thoughts.com
-      version: 2.76.0
+      version: 2.77.0
       resource: large
       replicas: 1
       strategy: recreate
