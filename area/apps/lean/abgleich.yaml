@@ -45,13 +45,13 @@ review:
     endpoint: https://rubygems.org
   code:
     provider: openai
-    model: gpt-6.2-astra
+    model: gpt-6.3-astra
     effort: high
     interval: 15m
     timeout: 40m
   sec:
     provider: openai
-    model: gpt-6.2-astra
+    model: gpt-6.3-astra
     effort: high
     interval: 15m
     timeout: 40m
