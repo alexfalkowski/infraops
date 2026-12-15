@@ -49,7 +49,7 @@ review:
     effort: high
     interval: 15m
     timeout: 40m
-  sec:
+  security:
     provider: openai
     model: gpt-6.3-astra
     effort: high
