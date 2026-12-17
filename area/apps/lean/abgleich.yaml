@@ -20,6 +20,19 @@ cleanup:
   inactive_after: 720h
   interval: 24h
   timeout: 5m
+diagnose:
+  release:
+    repository: alexfalkowski/infraops
+    stack: apps/prod
+    provider: openai
+    model: gpt-6.2-sol
+    effort: medium
+    interval: 30s
+    timeout: 2m
+    telemetry:
+      client:
+        endpoint: https://einblick.lean-thoughts.com
+        timeout: 3s
 github:
   client:
     endpoint: https://api.github.com/
