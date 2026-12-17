@@ -79,6 +79,12 @@ See the [deployed YAML](../area/apps/lean/abgleich.yaml) for the mounted file
 paths and [Abgleich configuration](https://github.com/alexfalkowski/abgleich/blob/master/docs/configuration.md)
 for service credential requirements.
 
+After an application release PR merges to `master`, maintainers with write
+access can comment `/ab diagnose release` on the PR to inspect the `apps/prod`
+rollout. Abgleich reads the Pulumi and CircleCI results from GitHub and can
+send matching Einblick error log excerpts to OpenAI for diagnosis. See the
+[release diagnosis settings](https://github.com/alexfalkowski/abgleich/blob/v2.3.0/docs/configuration.md#-release-diagnosis-settings).
+
 ### Einblick
 
 Before rollout, verify that edge access controls restrict both the log browser
