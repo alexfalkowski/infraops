@@ -50,13 +50,12 @@ production dropped the temporary 64-span export cap.
 
 ## Einblick telemetry retention
 
-Production retains 72 hours of logs, traces, and metrics by event time to limit
-the size of the local database and daily snapshots. Browser presets and custom
-searches are capped at 72 hours. With backups enabled, Einblick expires older
-rows after a verified snapshot covers them.
+Production uses a seven-day event-time window for logs, traces, and metrics.
+Browser presets and custom searches support up to seven days. With backups
+enabled, Einblick expires older rows after a verified snapshot covers them.
 
 [Production configuration](../../../area/apps/lean/einblick.yaml) ·
-[Einblick retention requirements](https://github.com/alexfalkowski/einblick/blob/v2.48.0/docs/requirements.md#85-retention-and-delivery-semantics)
+[Einblick retention requirements](https://github.com/alexfalkowski/einblick/blob/v2.93.0/docs/requirements.md#85-retention-and-delivery-semantics)
 
 ## Einblick backup compression
 
