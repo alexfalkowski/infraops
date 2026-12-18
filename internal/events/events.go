@@ -47,7 +47,7 @@ type Deployment struct {
 	target string
 }
 
-// NewDeployment configures a signed sender for the internal Einblick /events URL.
+// NewDeployment configures a signed sender for the Einblick /events URL.
 // It reads the signing secret from [SigningEnv].
 func NewDeployment(target string) (*Deployment, error) {
 	signer, err := webhooks.NewWebhook(os.Getenv(SigningEnv))

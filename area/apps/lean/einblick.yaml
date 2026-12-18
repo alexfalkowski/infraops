@@ -29,6 +29,10 @@ backup:
 health:
   duration: 1s
   timeout: 1s
+hooks:
+  key: infraops
+  secrets:
+    infraops: file:/etc/secrets/einblick/webhook
 id:
   kind: ksuid
 services:

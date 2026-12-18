@@ -96,49 +96,56 @@ against [cf.hjson](../area/cf/cf.hjson), then create the credentials with
 Object Read & Write access scoped to that bucket. See the
 [R2 guide](providers.md#-cloudflare-r2) for how rules take effect.
 
-```bash
-make -C area/apps einblick-secret \
-  r2_access_key_id_file=/absolute/path/to/access \
-  r2_secret_access_key_file=/absolute/path/to/secret
-```
-
 See the [deployed YAML](../area/apps/lean/einblick.yaml) for the mounted file
 paths and [Einblick operations](https://github.com/alexfalkowski/einblick/blob/master/docs/operations.md)
 for backup and recovery.
 
 #### Deployment events
 
-Einblick v2.96.0 enables the deployment event receiver when `hooks` is
-configured. The current production Ingress routes all paths to the app.
-Keep `hooks` omitted until `POST /events` is restricted to the internal
-service. [Einblick v2.96.0 event configuration](https://github.com/alexfalkowski/einblick/blob/v2.96.0/docs/configuration.md#-deployment-event-intake)
+Einblick v2.96.0 registers `POST /events` when `hooks` is configured. The
+production Ingress routes this path to Einblick. The receiver verifies each
+request using the Standard Webhooks signing key.
 
-Generate the signing key locally with OpenSSL. The target prints the path to
-the private `webhook` file in `keys_dir` and replaces that file on each
-successful run. Configure the event sender with the same key.
+For initial setup, generate the signing key locally with OpenSSL. The target
+prints the path to the private `webhook` file in `keys_dir` and replaces that
+file on each successful run.
 
 ```bash
 make -C area/apps generate-einblick-secret keys_dir="$HOME/code/keys"
 ```
 
-To install the key, run `einblick-secret` with both R2 credential files and
-`webhook_secret_file="$HOME/code/keys/webhook"`. The helper creates the
-Secret from the supplied files and deletes any existing Secret first.
-Include the webhook file on subsequent runs while `hooks` is configured.
-Once the receiver is restricted to the internal service, add this to the
-deployed YAML.
+Set `INFRAOPS_WEBHOOK_SECRET` in CircleCI's existing `infraops` context to
+the contents of the webhook file. Authorized preview jobs also receive
+this key because they use the same context.
 
-```yaml
-hooks:
-  key: infraops
-  secrets:
-    infraops: file:/etc/secrets/einblick/webhook
+Before applying the [Einblick config](../area/apps/lean/einblick.yaml),
+install all three files together. The helper requires a readable, nonempty
+webhook file even when rotating only R2 credentials. It checks all three
+files before replacing the entire Secret.
+
+```bash
+make -C area/apps einblick-secret \
+  r2_access_key_id_file=/absolute/path/to/access \
+  r2_secret_access_key_file=/absolute/path/to/secret \
+  webhook_secret_file="$HOME/code/keys/webhook"
 ```
 
-Build the sender with `make build-events`. Supply the same signing key in
-`INFRAOPS_WEBHOOK_SECRET` through the calling process's environment. Pass the
-full internal `/events` URL with `-url`. The sender treats redirects as failed
-deliveries. This example uses a local receiver.
+If the update only changes the ConfigMap, restart Einblick so it loads `hooks`.
+
+After the Pulumi update and deployment checks pass, the CircleCI `apps_update`
+job runs `make -C area/apps events`. It uses the publisher in the Kubernetes
+image and the signing key from the `infraops` context. The release helper
+publishes `deployed` for new or reactivated workloads and `upgraded` when a
+running workload's application image changes. It uses the Pulumi update's
+completion time and sends the signed event to
+`https://einblick.lean-thoughts.com/events`. The release script logs delivery
+failures as warnings. To retry an attempted delivery, use the action,
+service, artifact, timestamp, and event ID printed by the step.
+
+For manual delivery, build the sender with `make build-events`. Supply the
+same signing key in `INFRAOPS_WEBHOOK_SECRET` through the calling process's
+environment. Pass the full `/events` URL with `-url`. The sender
+treats redirects as failed deliveries. This example uses a local receiver.
 
 ```sh
 ./events -url http://127.0.0.1:11000/events \
@@ -155,10 +162,12 @@ without periods, since the sender also uses it as the Standard Webhooks header I
 
 ### Rotate credentials
 
-The Abgleich helper fails if its Secret already exists. The Einblick helper
-recreates its Secret from the supplied files. A replacement pod cannot start
-during the interval when its Secret is absent. Restart the app after
-rotation so it loads the new credentials.
+The Abgleich helper fails if its Secret already exists. When rotating only
+Einblick's R2 credentials, reuse the existing webhook file in the
+[`einblick-secret` command](#deployment-events). If you rotate the signing
+key, update `INFRAOPS_WEBHOOK_SECRET` in `infraops` to match. A replacement
+pod cannot start while the Secret is absent. Restart the app after rotation
+so it loads the new credentials.
 
 ## 🧪 Deploy and check
 

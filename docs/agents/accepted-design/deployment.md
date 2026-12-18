@@ -19,8 +19,13 @@ InfraOps update workflow.
 `cmd/events` uses the official CDEvents SDK to construct and validate events,
 the standard-webhooks Go library to sign the request bytes, and Go's
 `net/http` to send them. This keeps the standalone command's dependencies
-focused on the wire contract. The sender uses the configured internal
-`/events` URL directly and treats redirects as delivery failures.
+focused on the wire contract. The sender uses the configured `/events` URL
+directly and treats redirects as delivery failures. The apps update sends
+signed events over HTTPS through Einblick's production Ingress.
+
+The signing key stays in the existing `infraops` CircleCI context. Only
+`apps_update` publishes events, but authorized preview jobs also receive
+the key because they share that context.
 
 [Deployment events](../../application-deployment.md#deployment-events)
 
@@ -34,7 +39,8 @@ Both jobs can skip app version-only changes.
 
 Area previews run on non-`master` branches. Updates run on `master` and are
 serialized per area. The apps update also runs `make -C area/apps verify`,
-`load`, and `lint` after applying the change.
+`load`, and `lint` after applying the change. It then attempts to publish
+deployment events using the successful update's selection.
 
 Non-`master` workflows run `sync` after `build`, `specs`, and applicable previews.
 The `master` workflow runs the `version` release job after `build` and `specs`.

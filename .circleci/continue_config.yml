@@ -241,6 +241,7 @@ jobs:
       - run: make -C area/apps verify
       - run: make -C area/apps load
       - run: make -C area/apps lint
+      - run: make -C area/apps events
       - save_cache:
           name: save go build cache
           key: infraops-apps-go-build-cache-{{ checksum "go.sum" }}-{{ checksum "~/.go-version" }}-{{ checksum ".source-key" }}

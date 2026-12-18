@@ -31,6 +31,11 @@ if [[ -z "${r2_secret_access_key_file:-}" ]]; then
   exit 1
 fi
 
+if [[ -z "${webhook_secret_file:-}" ]]; then
+  printf '%s\n' 'webhook_secret_file is required' >&2
+  exit 1
+fi
+
 if [[ ! -f "$r2_access_key_id_file" || ! -r "$r2_access_key_id_file" || ! -s "$r2_access_key_id_file" ]]; then
   printf '%s\n' 'r2_access_key_id_file must be a readable, nonempty file' >&2
   exit 1
@@ -41,19 +46,13 @@ if [[ ! -f "$r2_secret_access_key_file" || ! -r "$r2_secret_access_key_file" || 
   exit 1
 fi
 
-secret_files=(
-  --from-file="r2-access-key-id=$r2_access_key_id_file"
-  --from-file="r2-secret-access-key=$r2_secret_access_key_file"
-)
-
-if [[ -n "${webhook_secret_file:-}" ]]; then
-  if [[ ! -f "$webhook_secret_file" || ! -r "$webhook_secret_file" || ! -s "$webhook_secret_file" ]]; then
-    printf '%s\n' 'webhook_secret_file must be a readable, nonempty file' >&2
-    exit 1
-  fi
-
-  secret_files+=(--from-file="webhook=$webhook_secret_file")
+if [[ ! -f "$webhook_secret_file" || ! -r "$webhook_secret_file" || ! -s "$webhook_secret_file" ]]; then
+  printf '%s\n' 'webhook_secret_file must be a readable, nonempty file' >&2
+  exit 1
 fi
 
-secret=$(kubectl create secret generic einblick-secret --namespace lean "${secret_files[@]}" --dry-run=client -o json)
+secret=$(kubectl create secret generic einblick-secret --namespace lean \
+  --from-file="r2-access-key-id=$r2_access_key_id_file" \
+  --from-file="r2-secret-access-key=$r2_secret_access_key_file" \
+  --from-file="webhook=$webhook_secret_file" --dry-run=client -o json)
 printf '%s\n' "$secret" | kubectl replace --force --namespace lean -f -

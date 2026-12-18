@@ -2,7 +2,7 @@
 # shellcheck disable=SC2155
 set -eo pipefail
 
-# Selects post-update checks from Pulumi changes; Git release detection only gates CI builds and manual rollouts.
+# Selects checks and deployment events from Pulumi changes. Git release detection gates CI builds and manual rollouts.
 
 readonly APP_CONFIG="area/apps/apps.hjson"
 readonly APP_MAKE_DIR="area/apps"
@@ -19,6 +19,7 @@ readonly -a APPS=(standort bezeichner web abgleich einblick)
 usage() {
   printf 'Usage: %s <update|halt-ci|is-release>\n' "$0" >&2
   printf '       %s <kube-score|kubescape|images|load|rollout|verify>[-all|-<app>]\n' "$0" >&2
+  printf '       %s events\n' "$0" >&2
 }
 
 # Invalidate the previous selection before any update, including failed or interrupted attempts.
@@ -53,11 +54,13 @@ update_apps() (
     def images($state):
       [$state.inputs.spec.template.spec | (.containers[]?, .initContainers[]?) | {name, image}]
       | sort_by(.name, .image);
+    def app_image($state; $name):
+      first($state.inputs.spec.template.spec.containers[]? | select(.name == $name) | .image) // "";
 
     ($apps | split(" ")) as $supported |
-    [.[] | .summaryEvent // empty | select(.isPreview == false)] as $summaries |
-    if ($summaries | length) != 1 or $summaries[0].maybeCorrupt != false
-      or ($summaries[0].result // "succeeded") != "succeeded"
+    [.[] | select(.summaryEvent.isPreview == false)] as $summaries |
+    if ($summaries | length) != 1 or $summaries[0].summaryEvent.maybeCorrupt != false
+      or ($summaries[0].summaryEvent.result // "succeeded") != "succeeded"
       or any(.[]; .resOpFailedEvent != null or .errorEvent != null)
     then error("missing or unsuccessful Pulumi update summary") else . end |
     [.[] | .resOutputsEvent // empty | select(.planning != true) | .metadata] as $steps |
@@ -85,13 +88,24 @@ update_apps() (
     ($deleted - $present) as $removed |
     {
       revision: $revision,
+      completed: $summaries[0].timestamp,
       shared: $shared,
       apps: ((if $shared then $supported else [$changed[] | owner | select(. != "")] end) - $removed | unique),
       inactive: [$steps[] | select(.type == "kubernetes:apps/v1:Deployment" and .new != null and
         (.new.inputs.spec.replicas // 1) == 0) | owner] | unique,
       images: ([$changed[] | select(.type == "kubernetes:apps/v1:Deployment" and .new != null and
         .op != "delete" and .op != "delete-replaced" and images(.old) != images(.new)) | owner]
-        - $removed | unique)
+        - $removed | unique),
+      deployments: [$changed[] | select(.type == "kubernetes:apps/v1:Deployment" and .new != null and
+        (.op == "create" or .op == "update" or .op == "create-replacement") and
+        (.new.inputs.spec.replicas // 1) > 0)
+        | owner as $name | select($name != "" and ($removed | index($name)) == null)
+        | app_image(.new; $name) as $image
+        | select($image != "")
+        | (.op == "create" or (.old.inputs.spec.replicas // 1) == 0) as $deployed
+        | select($deployed or app_image(.old; $name) != $image)
+        | {app: $name, action: (if $deployed then "deployed" else "upgraded" end), image: $image}
+      ] | unique_by(.app)
     }
   ' "$events" > "$UPDATE_SELECTION"
 )
@@ -112,6 +126,52 @@ update_selection() {
       ((.images - .apps) | length) == 0
     then . else error("invalid or stale update selection; run make area=apps pulumi-update") end
   ' "$UPDATE_SELECTION"
+}
+
+publish_deployment_events() {
+  local action app artifact event_id time
+  local deployments failed=0 selection
+
+  selection="$(update_selection)" || return
+  deployments="$(jq -r '
+    if (.deployments | type) != "array" then error("missing deployment selection") else . end
+    | . as $selection | .deployments[]
+    | . as $deployment
+    | if ($selection.apps | index($deployment.app)) == null
+        or ($selection.inactive | index($deployment.app)) != null
+        or (.action != "deployed" and .action != "upgraded")
+      then error("invalid deployment selection") else . end
+    | (.image | capture("^docker\\.io/(?<name>alexfalkowski/[a-z0-9-]+):(?<tag>[A-Za-z0-9_.-]+)$") // null)
+      as $image
+    | if $image == null or $image.name != ("alexfalkowski/" + .app)
+      then error("invalid deployment image") else . end
+    | [.app, .action, "pkg:docker/\($image.name)@\($image.tag)",
+      "\($selection.revision)-\($selection.completed)-\(.app)", ($selection.completed | todateiso8601)]
+    | @tsv
+  ' <<< "$selection")" || return
+  if [[ -z "$deployments" ]]; then
+    printf 'events: skipped; no application images rolled out in the last update.\n'
+    return
+  fi
+
+  if [[ "${APPS_RELEASE_DRY_RUN:-}" == "true" ]]; then
+    printf '%s\n' "$deployments"
+    return
+  fi
+
+  if [[ -z "${INFRAOPS_WEBHOOK_SECRET:-}" ]]; then
+    printf 'events: INFRAOPS_WEBHOOK_SECRET is required.\n' >&2
+    return 1
+  fi
+
+  while IFS=$'\t' read -r app action artifact event_id time; do
+    printf 'Publishing %s event for %s (%s) at %s with ID %s\n' "$action" "$app" "$artifact" "$time" "$event_id"
+    if ! events -url https://einblick.lean-thoughts.com/events -action "$action" -id "$event_id" -time "$time" \
+      -service "$app" -environment production -artifact "$artifact"; then
+      failed=1
+    fi
+  done <<< "$deployments"
+  return "$failed"
 }
 
 run_update_changes() {
@@ -585,6 +645,11 @@ case "${1:-}" in
     ;;
   halt-ci)
     halt_ci
+    ;;
+  events)
+    if ! publish_deployment_events; then
+      printf 'Warning - deployment event delivery failed\n' >&2
+    fi
     ;;
   is-release)
     release_apps >/dev/null
