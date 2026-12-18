@@ -12,6 +12,11 @@ in that image. When diagnosing a release, check the app's `.circleci/config.yml`
 `../docker/release/Dockerfile`, and `../docker/release/deploy` alongside the
 InfraOps update workflow.
 
+`area/apps/release` sources Bash libraries from `area/apps/lib/release/`.
+Git version-diff detection drives CI skipping and manual rollouts. Pulumi update
+selection drives post-update checks and events so configuration and infrastructure
+changes also get validated.
+
 [Application deployment instructions](../../application-deployment.md)
 
 ## Deployment event sender
