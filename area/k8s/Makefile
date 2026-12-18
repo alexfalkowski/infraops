@@ -1,5 +1,7 @@
 include ../../bin/build/make/help.mak
 
+override export keys_dir := $(value keys_dir)
+
 # Save kubeconfig.
 save-config:
 	@doctl kubernetes cluster kubeconfig save lean-thoughts
@@ -29,9 +31,13 @@ install-circleci:
 install-metrics-server:
 	@helm upgrade --install metrics-server-release metrics-server/metrics-server --create-namespace --namespace metrics-server --version 3.14.0 --wait --timeout 5m
 
-# Create the shared self-signed ingress certificate in the existing lean namespace.
+# Generate the shared self-signed ingress certificate and private key in keys_dir.
+generate-ingress-cert:
+	@./contour/certificate generate "$$keys_dir"
+
+# Create or recreate the ingress TLS Secret in lean from the files in keys_dir.
 create-ingress-cert:
-	@./contour/certificate
+	@./contour/certificate "$$keys_dir"
 
 # Install Contour and Envoy.
 install-contour:

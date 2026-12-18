@@ -1,19 +1,45 @@
 #!/usr/bin/env bash
-# Create the origin certificate required by Cloudflare Full SSL without retaining local key files.
+# Generates a Cloudflare origin certificate or installs it from local files.
 
 set -eo pipefail
 
-certificate_dir="$(mktemp -d)"
-trap 'rm -rf "$certificate_dir"' EXIT
+if [[ "${1:-}" == "generate" ]]; then
+  if [[ -z "${2:-}" ]]; then
+    printf '%s\n' 'keys_dir is required' >&2
+    exit 1
+  fi
 
-if ! openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
-  -subj '/CN=*.lean-thoughts.com' \
-  -addext 'subjectAltName=DNS:*.lean-thoughts.com' \
-  -keyout "$certificate_dir/tls.key" -out "$certificate_dir/tls.crt" \
-  2>"$certificate_dir/openssl.log"; then
-  cat "$certificate_dir/openssl.log" >&2
+  umask 077
+  mkdir -p -- "$2"
+  keys_dir=$(cd -- "$2" && pwd)
+  if [[ -d "$keys_dir/tls.crt" || -d "$keys_dir/tls.key" ]]; then
+    printf '%s\n' 'tls.crt and tls.key must be file paths' >&2
+    exit 1
+  fi
+
+  certificate_dir=$(mktemp -d "$keys_dir/.ingress-tls.XXXXXXXX")
+  trap 'rm -f -- "$certificate_dir/tls.crt" "$certificate_dir/tls.key" "$certificate_dir/openssl.log"; rmdir -- "$certificate_dir"' EXIT
+
+  if ! openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+    -subj '/CN=*.lean-thoughts.com' \
+    -addext 'subjectAltName=DNS:*.lean-thoughts.com' \
+    -keyout "$certificate_dir/tls.key" -out "$certificate_dir/tls.crt" \
+    2>"$certificate_dir/openssl.log"; then
+    cat "$certificate_dir/openssl.log" >&2
+    exit 1
+  fi
+
+  mv -f -- "$certificate_dir/tls.crt" "$certificate_dir/tls.key" "$keys_dir/"
+  printf '%s\n' "$keys_dir/tls.crt" "$keys_dir/tls.key"
+  exit 0
+fi
+
+if [[ -z "${1:-}" ]]; then
+  printf '%s\n' 'keys_dir is required' >&2
   exit 1
 fi
 
-kubectl create secret tls ingress-tls --namespace lean \
-  --cert="$certificate_dir/tls.crt" --key="$certificate_dir/tls.key"
+keys_dir="$1"
+secret=$(kubectl create secret tls ingress-tls --namespace lean \
+  --cert="$keys_dir/tls.crt" --key="$keys_dir/tls.key" --dry-run=client -o json)
+printf '%s\n' "$secret" | kubectl replace --force --namespace lean -f -

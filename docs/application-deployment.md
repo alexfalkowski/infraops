@@ -106,12 +106,41 @@ See the [deployed YAML](../area/apps/lean/einblick.yaml) for the mounted file
 paths and [Einblick operations](https://github.com/alexfalkowski/einblick/blob/master/docs/operations.md)
 for backup and recovery.
 
+#### Deployment events
+
+Einblick v2.96.0 enables the deployment event receiver when `hooks` is
+configured. The current production Ingress routes all paths to the app.
+Keep `hooks` omitted until `POST /events` is restricted to the internal
+service. [Einblick v2.96.0 event configuration](https://github.com/alexfalkowski/einblick/blob/v2.96.0/docs/configuration.md#-deployment-event-intake)
+
+Generate the signing key locally with OpenSSL. The target prints the path to
+the private `webhook` file in `keys_dir` and replaces that file on each
+successful run. Configure the event sender with the same key.
+
+```bash
+make -C area/apps generate-einblick-secret keys_dir="$HOME/code/keys"
+```
+
+To install the key, run `einblick-secret` with both R2 credential files and
+`webhook_secret_file="$HOME/code/keys/webhook"`. The helper creates the
+Secret from the supplied files and deletes any existing Secret first.
+Include the webhook file on subsequent runs while `hooks` is configured.
+Once the receiver is restricted to the internal service, add this to the
+deployed YAML.
+
+```yaml
+hooks:
+  key: webhook
+  secrets:
+    webhook: file:/etc/secrets/einblick/webhook
+```
+
 ### Rotate credentials
 
-Both helpers fail if their Secret already exists. Before replacing a Secret,
-verify all the new files. If you delete and recreate it, a replacement pod
-cannot start during the interval when the Secret is absent. Restart the app
-after rotation so it loads the new credentials.
+The Abgleich helper fails if its Secret already exists. The Einblick helper
+recreates its Secret from the supplied files. A replacement pod cannot start
+during the interval when its Secret is absent. Restart the app after
+rotation so it loads the new credentials.
 
 ## 🧪 Deploy and check
 
