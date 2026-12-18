@@ -46,19 +46,20 @@ for Cloudflare behind the TCP load balancer. Review the hop count if you add
 another HTTP proxy.
 
 Each namespace with public app Ingresses needs an `ingress-tls` TLS Secret
-that covers its configured hosts. After creating the `lean` namespace, use
-the certificate helper if you need a new origin certificate. It requires
-OpenSSL and creates a self-signed wildcard certificate for
-`*.lean-thoughts.com`. It removes temporary files on exit and fails if the
-Secret already exists.
+that covers its configured hosts. The generator uses OpenSSL to generate a
+certificate and key for `*.lean-thoughts.com`. Each successful run replaces
+`tls.crt` and `tls.key` in `keys_dir`.
 
 ```bash
-make -C area/k8s create-ingress-cert
+make -C area/k8s generate-ingress-cert keys_dir="$HOME/code/keys"
+make -C area/k8s create-ingress-cert keys_dir="$HOME/code/keys"
 ```
 
-Reuse the existing Secret if it covers the configured hosts. Cloudflare
-`full (strict)` needs a trusted origin certificate, such as Cloudflare
-Origin CA.
+The install target uses the current kubeconfig context and the existing
+`lean` namespace. It validates the local certificate and key, deletes
+`ingress-tls` if present, and creates it from the supplied files. HTTPS can
+be interrupted while the Secret is absent. Cloudflare `full (strict)` needs
+a trusted origin certificate, such as Cloudflare Origin CA.
 
 ## 📦 Move an existing Contour installation
 

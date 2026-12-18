@@ -3,6 +3,8 @@ override export github_webhook_secret_file := $(value github_webhook_secret_file
 override export openai_api_key_file := $(value openai_api_key_file)
 override export r2_access_key_id_file := $(value r2_access_key_id_file)
 override export r2_secret_access_key_file := $(value r2_secret_access_key_file)
+override export webhook_secret_file := $(value webhook_secret_file)
+override export keys_dir := $(value keys_dir)
 
 # Run kube-score for lean.
 kube-score-lean:
@@ -24,7 +26,11 @@ create-lean:
 abgleich-secret:
 	@./lean/abgleich
 
-# Create Einblick's R2 secret in lean (requires r2_access_key_id_file and r2_secret_access_key_file).
+# Generate Einblick's webhook signing key in keys_dir.
+generate-einblick-secret:
+	@./lean/einblick generate "$$keys_dir"
+
+# Create or recreate Einblick's Secret in lean from R2 credentials and an optional webhook_secret_file.
 einblick-secret:
 	@./lean/einblick
 

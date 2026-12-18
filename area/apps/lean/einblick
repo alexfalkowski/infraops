@@ -1,7 +1,25 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# Creates Einblick's Secret from local credential files without printing their contents.
+# Generates a local webhook signing key or installs Einblick's Secret from credential files.
+
+if [[ "${1:-}" == "generate" ]]; then
+  if [[ -z "${2:-}" ]]; then
+    printf '%s\n' 'keys_dir is required' >&2
+    exit 1
+  fi
+
+  umask 077
+  mkdir -p -- "$2"
+  keys_dir=$(cd -- "$2" && pwd)
+  webhook_dir=$(mktemp -d "$keys_dir/.einblick-webhook.XXXXXXXX")
+  webhook_file="$webhook_dir/webhook"
+  trap 'rm -f -- "$webhook_file"; rmdir -- "$webhook_dir"' EXIT
+  openssl rand 32 | openssl base64 -A > "$webhook_file"
+  mv -f -- "$webhook_file" "$keys_dir/"
+  printf '%s\n' "$keys_dir/webhook"
+  exit 0
+fi
 
 if [[ -z "${r2_access_key_id_file:-}" ]]; then
   printf '%s\n' 'r2_access_key_id_file is required' >&2
@@ -23,6 +41,19 @@ if [[ ! -f "$r2_secret_access_key_file" || ! -r "$r2_secret_access_key_file" || 
   exit 1
 fi
 
-kubectl create secret generic einblick-secret --namespace lean \
-  --from-file="r2-access-key-id=$r2_access_key_id_file" \
+secret_files=(
+  --from-file="r2-access-key-id=$r2_access_key_id_file"
   --from-file="r2-secret-access-key=$r2_secret_access_key_file"
+)
+
+if [[ -n "${webhook_secret_file:-}" ]]; then
+  if [[ ! -f "$webhook_secret_file" || ! -r "$webhook_secret_file" || ! -s "$webhook_secret_file" ]]; then
+    printf '%s\n' 'webhook_secret_file must be a readable, nonempty file' >&2
+    exit 1
+  fi
+
+  secret_files+=(--from-file="webhook=$webhook_secret_file")
+fi
+
+secret=$(kubectl create secret generic einblick-secret --namespace lean "${secret_files[@]}" --dry-run=client -o json)
+printf '%s\n' "$secret" | kubectl replace --force --namespace lean -f -
