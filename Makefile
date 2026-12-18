@@ -48,6 +48,10 @@ api-generate:
 build-bump: dep
 	@go build -ldflags="-s -w" -mod vendor -tags netgo -a cmd/bump/bump.go
 
+# Build the deployment event publisher.
+build-events: dep
+	@go build -ldflags="-s -w" -mod vendor -tags netgo -a ./cmd/events
+
 # Build format.
 build-format: dep
 	@go build -ldflags="-s -w" -mod vendor -tags netgo -a cmd/format/format.go
