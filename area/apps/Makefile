@@ -1,7 +1,7 @@
 include ../../bin/build/make/help.mak
 include lean.mk
 
-.PHONY: kube-score kubescape
+.PHONY: kube-score kubescape events
 
 # Score apps changed by the last successful update.
 kube-score:
@@ -50,6 +50,10 @@ verify-all:
 # Verify release app changes.
 verify:
 	@./release verify
+
+# Publish deployment events from the last successful update.
+events:
+	@./release events
 
 # Load all apps.
 load-all:

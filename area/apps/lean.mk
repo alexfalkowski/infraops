@@ -30,7 +30,7 @@ abgleich-secret:
 generate-einblick-secret:
 	@./lean/einblick generate "$$keys_dir"
 
-# Create or recreate Einblick's Secret in lean from R2 credentials and an optional webhook_secret_file.
+# Create or recreate Einblick's Secret in lean (requires r2_access_key_id_file, r2_secret_access_key_file, and webhook_secret_file).
 einblick-secret:
 	@./lean/einblick
 

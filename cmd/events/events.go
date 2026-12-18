@@ -21,7 +21,7 @@ func run() error {
 		fmt.Fprintf(set.Output(), "\nSet %s to the Einblick Standard Webhooks signing secret.\n\n", events.SigningEnv)
 		set.PrintDefaults()
 	}
-	target := set.String("url", "", "full internal Einblick /events URL")
+	target := set.String("url", "", "full Einblick /events URL")
 	stamp := set.String("time", "", "rollout occurrence time in RFC3339 format")
 
 	var event events.Event
