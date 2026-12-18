@@ -49,8 +49,11 @@ NetworkPolicies restrict ingress to each application's configured ports and
 allow egress. See the [network policy decision](agents/accepted-design/applications.md#network-policy).
 
 Application release pipelines bump image versions in `apps.hjson`. When
-adding an app, update [the release helper](../area/apps/release) with its
-supported name, verification and rollout commands, and load eligibility.
+adding an app, update the supported names in the [release entry point](../area/apps/release)
+and the verification and rollout commands and load eligibility in the
+[release libraries](../area/apps/lib/release/).
+Keep `APPS` in sync with the names accepted by `is_app` in
+[app-actions.sh](../area/apps/lib/release/app-actions.sh).
 The helper currently supports the `lean` namespace. See the
 [release handoff](agents/accepted-design/deployment.md#application-release-handoff)
 for the shared release image.
@@ -201,7 +204,7 @@ invalid, or stale selections cause the checks to fail.
 Verification uses bounded HTTP requests for apps with URL checks. Load checks
 run for apps with scenarios and require every request to succeed. Load reports
 are ignored files under `area/apps/lean/*.bin`. See the
-[release helper](../area/apps/release) for current coverage.
+[release libraries](../area/apps/lib/release/) for current coverage.
 
 To check an existing deployment independently of the last update, use the
 `*-all` targets.
@@ -216,8 +219,8 @@ make -C area/apps lint-all
 [kube-score wrapper](../area/apps/kube-score) leaves replica count and pod
 placement to operators. The [Kubescape wrapper](../area/apps/kubescape) uses
 the `allcontrols` framework and reports resource-level findings. The checked-in
-[control settings](../area/apps/kubescape-controls.json) and
-[exceptions](../area/apps/kubescape-exceptions.json) define registry and
+[control settings](../area/apps/lib/kubescape/controls.json) and
+[exceptions](../area/apps/lib/kubescape/exceptions.json) define registry and
 digest rules and namespace exceptions for SELinux and image signing. Cluster
 and operator controls excluded by the wrapper still require separate review.
 When refreshing defaults with `kubescape download controls-inputs`,
