@@ -130,10 +130,28 @@ deployed YAML.
 
 ```yaml
 hooks:
-  key: webhook
+  key: infraops
   secrets:
-    webhook: file:/etc/secrets/einblick/webhook
+    infraops: file:/etc/secrets/einblick/webhook
 ```
+
+Build the sender with `make build-events`. Supply the same signing key in
+`INFRAOPS_WEBHOOK_SECRET` through the calling process's environment. Pass the
+full internal `/events` URL with `-url`. The sender treats redirects as failed
+deliveries. This example uses a local receiver.
+
+```sh
+./events -url http://127.0.0.1:11000/events \
+  -action upgraded -id web-rollout-123 -time 2026-12-18T12:00:00Z \
+  -service web -environment production -artifact 'pkg:docker/alexfalkowski/web@v2.40.0'
+```
+
+Replace the example ID and timestamp with the original event ID and occurrence
+time of the confirmed rollout. Use the exact OpenTelemetry service name.
+Supported actions are `deployed`, `upgraded`, and `rolledback`. Reuse the same
+event fields when retrying a delivery. The sender keeps the webhook ID and
+signs with the current delivery time. Use a UUID or another header-safe ID
+without periods, since the sender also uses it as the Standard Webhooks header ID.
 
 ### Rotate credentials
 

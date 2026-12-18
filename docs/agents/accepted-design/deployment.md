@@ -14,6 +14,16 @@ InfraOps update workflow.
 
 [Application deployment instructions](../../application-deployment.md)
 
+## Deployment event sender
+
+`cmd/events` uses the official CDEvents SDK to construct and validate events,
+the standard-webhooks Go library to sign the request bytes, and Go's
+`net/http` to send them. This keeps the standalone command's dependencies
+focused on the wire contract. The sender uses the configured internal
+`/events` URL directly and treats redirects as delivery failures.
+
+[Deployment events](../../application-deployment.md#deployment-events)
+
 ## CircleCI validation and updates
 
 The setup workflow uses path filtering to enable Pulumi area jobs. It also

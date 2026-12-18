@@ -17,5 +17,6 @@ test/reports/*
 *.test
 *.bin
 /bump
+/events
 /format
 /area/apps/.release-selection.json
