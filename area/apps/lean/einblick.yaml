@@ -2,7 +2,7 @@ environment: production
 queries:
   max_results: 100
   max_range: 168h
-  timeout: 5s
+  timeout: 10s
   retention: 168h
 duckdb:
   path: /data/recent.duckdb
@@ -74,12 +74,12 @@ transport:
   http:
     limiter:
       kind: service-method
-      tokens: 1000
+      tokens: 10
       interval: 1s
-    timeout: 5s
+    timeout: 10s
   grpc:
     limiter:
       kind: service-method
-      tokens: 1000
+      tokens: 32
       interval: 1s
     timeout: 5s
