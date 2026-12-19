@@ -1,5 +1,6 @@
 environment: production
 queries:
+  concurrency: 1
   max_results: 100
   max_range: 168h
   timeout: 10s
