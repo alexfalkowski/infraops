@@ -39,6 +39,20 @@ headroom during telemetry ingestion and memory headroom during backup.
 [Resource profiles](../../../internal/app/resource.go) ·
 [Application schema](../../../api/infraops/v2/service.proto)
 
+## Einblick HTTP rate limit
+
+Einblick allows five requests per second per client IP across rate-limited
+HTTP routes. A busy client can no longer use a separate allowance on each
+page or exhaust another IP's allowance on the same route. Clients behind
+one public IP share the limit, including requests for uncached site assets.
+Revisit the limit if normal page loads receive HTTP 429 responses.
+
+The IP key relies on trusted forwarding headers from the ingress path.
+The gRPC limiter keeps a separate allowance per method.
+
+[Production configuration](../../../area/apps/lean/einblick.yaml) ·
+[Ingress configuration](../../../area/k8s/contour/values.yaml)
+
 ## Einblick trace exports
 
 Production uses the OpenTelemetry default batch size for Einblick's own trace
