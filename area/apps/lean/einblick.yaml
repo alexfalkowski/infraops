@@ -77,6 +77,13 @@ transport:
       kind: ip
       tokens: 5
       interval: 1s
+      paths:
+        "GET /logs":
+          tokens: 1
+        "GET /metrics":
+          tokens: 1
+        "GET /traces":
+          tokens: 1
     timeout: 10s
   grpc:
     limiter:
