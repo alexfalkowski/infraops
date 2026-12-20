@@ -41,16 +41,20 @@ headroom during telemetry ingestion and memory headroom during backup.
 
 ## Einblick HTTP rate limit
 
-Einblick allows five requests per second per client IP across rate-limited
-HTTP routes. A busy client can no longer use a separate allowance on each
-page or exhaust another IP's allowance on the same route. Clients behind
-one public IP share the limit, including requests for uncached site assets.
-Revisit the limit if normal page loads receive HTTP 429 responses.
+Einblick allows each client IP one request per second on each of `GET /logs`,
+`GET /metrics`, and `GET /traces`. Each route has its own allowance across all
+query strings. This limits repeated full-page queries without consuming the
+shared five requests per second per IP for PUT searches, activity charts,
+uncached assets, and other rate-limited HTTP requests.
+
+Clients behind one public IP share these allowances. Revisit the limits if
+normal page loads receive HTTP 429 responses.
 
 The IP key relies on trusted forwarding headers from the ingress path.
 The gRPC limiter keeps a separate allowance per method.
 
 [Production configuration](../../../area/apps/lean/einblick.yaml) ·
+[go-service per-path quotas](https://github.com/alexfalkowski/go-service/blob/v3.58.0/docs/limiter.md#per-path-quotas) ·
 [Ingress configuration](../../../area/k8s/contour/values.yaml)
 
 ## Einblick trace exports
