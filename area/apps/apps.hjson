@@ -48,7 +48,7 @@
       ]
       storage: {
         backup: {
-          capacity: 2Gi
+          capacity: 4Gi
           path: /staging
         }
         data: {
