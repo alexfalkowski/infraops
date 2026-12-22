@@ -50,7 +50,7 @@ services:
 telemetry:
   logger:
     kind: otlp
-    level: info
+    level: error
     protocol: grpc
     endpoint: localhost:9090
     headers:
@@ -59,7 +59,7 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: localhost:9090
-    interval: 1m
+    interval: 2m
     headers:
       metrics-origin: env:SERVICE_NAME
   tracer:
@@ -70,7 +70,7 @@ telemetry:
       trace-origin: env:SERVICE_NAME
     sampler:
       kind: ratio
-      ratio: 0.1
+      ratio: 0.01
 transport:
   http:
     token:

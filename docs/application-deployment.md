@@ -58,6 +58,31 @@ The helper currently supports the `lean` namespace. See the
 [release handoff](agents/accepted-design/deployment.md#application-release-handoff)
 for the shared release image.
 
+### Telemetry volume
+
+[Einblick](../area/apps/lean/einblick.yaml) temporarily logs only errors.
+HTTP 5xx responses still appear in request logs. Use metrics to track 4xx
+responses, including rate-limited requests.
+
+Einblick still logs backup failures. Successful backups and restores no
+longer appear in stdout or OTLP logs. To check the latest completed backup,
+look for the snapshot in R2 and its matching `.sha256` marker.
+
+Einblick exports its own metrics every two minutes. Request counters and
+duration histograms still include requests between exports. In the one-hour
+view, a minute without an export can appear as a gap. Einblick samples about
+1% of new root traces and follows the sampling decision of an incoming parent.
+
+Expect downtime when Einblick's single pod is replaced. If the apps update
+keeps the existing pod, [restart Einblick](#-restart-applications) with
+`(cd area/apps && ./release rollout-einblick)`. Once the load issue is
+resolved, restore `telemetry.logger.level` to `info` and follow the same
+rollout procedure.
+
+These [settings](agents/accepted-design/applications.md#einblick-telemetry-volume)
+apply only to Einblick's own telemetry. Existing records follow
+[Einblick's seven-day retention policy](agents/accepted-design/applications.md#einblick-telemetry-retention).
+
 ## 🔐 Create application Secrets
 
 Create the required `<secretName>-secret` objects in the app's namespace

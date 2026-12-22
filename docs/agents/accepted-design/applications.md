@@ -69,6 +69,24 @@ The gRPC limiter keeps a separate allowance per method.
 [go-service per-path quotas](https://github.com/alexfalkowski/go-service/blob/v3.58.0/docs/limiter.md#per-path-quotas) ·
 [Ingress configuration](../../../area/k8s/contour/values.yaml)
 
+## Einblick telemetry volume
+
+Repeated requests put pressure on Einblick's storage. Its logger has no
+built-in sampling option, so Einblick temporarily uses `error` to drop
+informational and warning logs. Restore `info` once the load issue is resolved.
+
+Einblick exports its own metrics every two minutes and samples 1% of new
+root traces. It honors incoming parent sampling decisions so a sampled
+request can be traced across services.
+
+The other Lean apps receive less traffic and keep their existing settings.
+In particular, Abgleich logs the commit SHA needed for
+[branch recovery](https://github.com/alexfalkowski/abgleich/blob/v2.17.0/docs/operations.md#-cleanup-recovery)
+at `info`.
+
+[Production configuration](../../../area/apps/lean/einblick.yaml) ·
+[Deployment guide](../../application-deployment.md#telemetry-volume)
+
 ## Einblick trace exports
 
 Production uses the OpenTelemetry default batch size for Einblick's own trace
