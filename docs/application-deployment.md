@@ -68,10 +68,17 @@ Einblick still logs backup failures. Successful backups and restores no
 longer appear in stdout or OTLP logs. To check the latest completed backup,
 look for the snapshot in R2 and its matching `.sha256` marker.
 
-Einblick exports its own metrics every two minutes. Request counters and
-duration histograms still include requests between exports. In the one-hour
-view, a minute without an export can appear as a gap. Einblick samples about
-1% of new root traces and follows the sampling decision of an incoming parent.
+Einblick exports its own metrics every two minutes. Its one-hour Metrics
+view groups those readings into two-minute buckets. Request counters and
+duration histograms still include requests between exports. Einblick samples
+about 1% of new root traces and follows the sampling decision of an incoming
+parent.
+
+Keep each service's `metrics_interval` in Einblick's `services` list in sync
+with that service's `telemetry.metrics.interval`. This sets the minimum
+bucket width for its Metrics charts. Deploy or roll back the Einblick image
+and catalog together. Version 2.127.1 requires a positive interval for every
+service at startup, and 2.127.0 rejects the key.
 
 Expect downtime when Einblick's single pod is replaced. If the apps update
 keeps the existing pod, [restart Einblick](#-restart-applications) with
