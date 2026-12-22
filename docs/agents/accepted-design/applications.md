@@ -39,6 +39,17 @@ headroom during telemetry ingestion and memory headroom during backup.
 [Resource profiles](../../../internal/app/resource.go) ·
 [Application schema](../../../api/infraops/v2/service.proto)
 
+## Einblick HTTP query tokens
+
+Each client name identifies an opaque token with subject `service:<name>`.
+Production registers `infraops` as `service:infraops`. The client keeps
+`<name>_api`. Einblick reads the SHA-256 digest from the mounted Secret at
+startup, keeping the bearer out of both the ConfigMap and Einblick's Secret.
+Adding a client requires its own registry entry and hash file.
+
+[Production configuration](../../../area/apps/lean/einblick.yaml) ·
+[Token generation](../../application-deployment.md#http-query-token)
+
 ## Einblick HTTP rate limit
 
 Einblick allows each client IP one request per second on each of `GET /logs`,

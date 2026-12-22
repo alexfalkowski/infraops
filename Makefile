@@ -8,23 +8,23 @@ include bin/build/make/codex.mak
 pulumi-login:
 	@pulumi login --cloud-url https://api.pulumi.com
 
-# Preview Pulumi changes (requires area=apps|cf|do|gh).
+# Preview changes to the area's production stack.
 pulumi-preview:
 	@pulumi preview --stack alexfalkowski/$(area)/prod --cwd area/$(area) --diff
 
-# Update Pulumi changes (requires area=apps|cf|do|gh).
+# Apply changes to the area's production stack.
 pulumi-update:
 	@./area/pulumi-update "$(area)"
 
-# Cancel Pulumi changes (requires area=apps|cf|do|gh).
+# Cancel the area's active Pulumi update.
 pulumi-cancel:
 	@pulumi cancel --yes --stack alexfalkowski/$(area)/prod --cwd area/$(area)
 
-# Delete Pulumi stack (requires area=apps|cf|do|gh).
+# Remove the area's production stack from Pulumi.
 pulumi-delete:
 	@pulumi stack rm --yes --force --stack alexfalkowski/$(area)/prod --cwd area/$(area)
 
-# Refresh Pulumi stack (requires area=apps|cf|do|gh).
+# Refresh the area's production stack state from live resources.
 pulumi-refresh:
 	@pulumi refresh --yes --stack alexfalkowski/$(area)/prod --cwd area/$(area)
 

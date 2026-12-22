@@ -84,15 +84,16 @@ for service credential requirements.
 
 After an application release PR merges to `master`, maintainers with write
 access can comment `/ab diagnose release` on the PR to inspect the `apps/prod`
-rollout. Abgleich reads the Pulumi and CircleCI results from GitHub and can
-send matching Einblick error log excerpts to OpenAI for diagnosis. See the
+rollout. Abgleich reads the Pulumi and CircleCI results from GitHub. Abgleich
+v2.15.0 sends no bearer token, so release diagnoses will lack Einblick log
+excerpts after the Einblick v2.126.0 upgrade. See the
 [release diagnosis settings](https://github.com/alexfalkowski/abgleich/blob/v2.3.0/docs/configuration.md#-release-diagnosis-settings).
 
 ### Einblick
 
 Before rollout, verify that edge access controls restrict both the log browser
-and the HTTP query API to authorized users. Einblick serves both without an
-application login.
+and the HTTP query API to authorized users. The browser has no application
+login. HTTP API queries also require a bearer token.
 
 Apply the Cloudflare stack first. Verify the R2 bucket's expiration and lock
 against [cf.hjson](../area/cf/cf.hjson), then create the credentials with
@@ -103,6 +104,29 @@ See the [deployed YAML](../area/apps/lean/einblick.yaml) for the mounted file
 paths and [Einblick operations](https://github.com/alexfalkowski/einblick/blob/master/docs/operations.md)
 for backup and recovery.
 
+#### HTTP query token
+
+Generate the credential for the production `infraops` client with OpenSSL.
+
+```bash
+make -C area/apps generate-einblick-token name=infraops keys_dir="$HOME/keys/einblick"
+```
+
+The target requires `keys_dir` and creates the directory if needed. It writes
+two private files there, prints their paths and refuses to overwrite either file.
+
+- Keep `infraops_api` with the client. The diagnosis collector reads the
+  complete token from `EINBLICK_API_TOKEN`.
+- Supply `infraops_hash` to [the Secret helper](#install-einblick-credentials).
+  Einblick reads the SHA-256 hash at startup from
+  `/etc/secrets/einblick/infraops-hash`.
+
+For another client, choose a name starting with a letter or digit and use
+only letters, digits, dots and hyphens. Generating files alone grants no
+access. Register the name as the token ID with subject `service:<name>` in
+[Einblick's configuration](../area/apps/lean/einblick.yaml) and add its hash
+file to the [Secret helper](../area/apps/lean/einblick).
+
 #### Deployment events
 
 Einblick v2.96.0 registers `POST /events` when `hooks` is configured. The
@@ -110,30 +134,16 @@ production Ingress routes this path to Einblick. The receiver verifies each
 request using the Standard Webhooks signing key.
 
 For initial setup, generate the signing key locally with OpenSSL. The target
-prints the path to the private `webhook` file in `keys_dir` and replaces that
-file on each successful run.
+requires `keys_dir`, writes `webhook` there and prints its path. Each
+successful run replaces the existing key.
 
 ```bash
-make -C area/apps generate-einblick-secret keys_dir="$HOME/code/keys"
+make -C area/apps generate-einblick-hook keys_dir="$HOME/keys/einblick"
 ```
 
 Set `INFRAOPS_WEBHOOK_SECRET` in CircleCI's existing `infraops` context to
 the contents of the webhook file. Authorized preview jobs also receive
 this key because they use the same context.
-
-Before applying the [Einblick config](../area/apps/lean/einblick.yaml),
-install all three files together. The helper requires a readable, nonempty
-webhook file even when rotating only R2 credentials. It checks all three
-files before replacing the entire Secret.
-
-```bash
-make -C area/apps einblick-secret \
-  r2_access_key_id_file=/absolute/path/to/access \
-  r2_secret_access_key_file=/absolute/path/to/secret \
-  webhook_secret_file="$HOME/code/keys/webhook"
-```
-
-If the update only changes the ConfigMap, restart Einblick so it loads `hooks`.
 
 After the Pulumi update and deployment checks pass, the CircleCI `apps_update`
 job runs `make -C area/apps events`. It uses the publisher in the Kubernetes
@@ -163,14 +173,32 @@ event fields when retrying a delivery. The sender keeps the webhook ID and
 signs with the current delivery time. Use a UUID or another header-safe ID
 without periods, since the sender also uses it as the Standard Webhooks header ID.
 
+#### Install Einblick credentials
+
+Before deploying v2.126.0, install the hash alongside the existing R2 and
+webhook credentials. Use the current webhook file's path if it lives elsewhere.
+The helper checks all four files before replacing the entire Secret. The hash
+must contain exactly 64 hexadecimal characters with no trailing newline.
+
+```bash
+make -C area/apps einblick-secret \
+  r2_access_key_id_file=/absolute/path/to/access \
+  r2_secret_access_key_file=/absolute/path/to/secret \
+  webhook_secret_file="$HOME/keys/einblick/webhook" \
+  infraops_hash_file="$HOME/keys/einblick/infraops_hash"
+```
+
+A replacement pod cannot start while the Secret is absent. Restart Einblick
+after a Secret or ConfigMap change if the deployment keeps the existing pod.
+
 ### Rotate credentials
 
-The Abgleich helper fails if its Secret already exists. When rotating only
-Einblick's R2 credentials, reuse the existing webhook file in the
-[`einblick-secret` command](#deployment-events). If you rotate the signing
-key, update `INFRAOPS_WEBHOOK_SECRET` in `infraops` to match. A replacement
-pod cannot start while the Secret is absent. Restart the app after rotation
-so it loads the new credentials.
+The Abgleich helper fails if its Secret already exists. To rotate Einblick's
+query token, generate a new pair with the same name in a fresh `keys_dir`,
+install the new hash and switch the client to the matching token at restart.
+Reuse all unchanged files in the [`einblick-secret` command](#install-einblick-credentials).
+If you rotate the webhook signing key, update `INFRAOPS_WEBHOOK_SECRET` in
+`infraops` to match.
 
 ## 🧪 Deploy and check
 

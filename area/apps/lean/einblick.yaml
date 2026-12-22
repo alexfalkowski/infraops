@@ -73,6 +73,13 @@ telemetry:
       ratio: 0.1
 transport:
   http:
+    token:
+      kind: opaque
+      opaque:
+        tokens:
+          - id: infraops
+            subject: service:infraops
+            hash: file:/etc/secrets/einblick/infraops-hash
     limiter:
       kind: ip
       tokens: 5
