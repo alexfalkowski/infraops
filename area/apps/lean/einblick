@@ -1,9 +1,43 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-# Generates a local webhook signing key or installs Einblick's Secret from credential files.
+# Generates local Einblick credentials or installs the server's Secret from files.
 
-if [[ "${1:-}" == "generate" ]]; then
+if [[ "${1:-}" == "generate-token" ]]; then
+  name=${2:-}
+  if [[ ! "$name" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]; then
+    printf '%s\n' 'name must start with a letter or digit and contain only letters, digits, dots or hyphens' >&2
+    exit 1
+  fi
+
+  if [[ -z "${3:-}" ]]; then
+    printf '%s\n' 'keys_dir is required' >&2
+    exit 1
+  fi
+
+  umask 077
+  mkdir -p -- "$3"
+  keys_dir=$(cd -- "$3" && pwd)
+  token_dir=$(mktemp -d "$keys_dir/.einblick-token.XXXXXXXX")
+  api_file="$token_dir/${name}_api"
+  hash_file="$token_dir/${name}_hash"
+  trap 'rm -f -- "$api_file" "$hash_file"; rmdir -- "$token_dir"' EXIT
+
+  # Match go-service's opaque token format and hash the complete bearer without a newline.
+  printf 'einblick_%s_' "$name" > "$api_file"
+  openssl rand 32 | openssl base64 -A | tr '+/' '-_' | tr -d '=' >> "$api_file"
+  openssl dgst -sha256 -r < "$api_file" | awk '{printf "%s", $1}' > "$hash_file"
+
+  ln -- "$api_file" "$keys_dir/"
+  if ! ln -- "$hash_file" "$keys_dir/"; then
+    rm -f -- "$keys_dir/${name}_api"
+    exit 1
+  fi
+  printf '%s\n' "$keys_dir/${name}_api" "$keys_dir/${name}_hash"
+  exit 0
+fi
+
+if [[ "${1:-}" == "generate-hook" ]]; then
   if [[ -z "${2:-}" ]]; then
     printf '%s\n' 'keys_dir is required' >&2
     exit 1
@@ -21,6 +55,11 @@ if [[ "${1:-}" == "generate" ]]; then
   exit 0
 fi
 
+if (( $# != 0 )); then
+  printf '%s\n' 'usage: einblick [generate-hook keys_dir | generate-token name keys_dir]' >&2
+  exit 1
+fi
+
 if [[ -z "${r2_access_key_id_file:-}" ]]; then
   printf '%s\n' 'r2_access_key_id_file is required' >&2
   exit 1
@@ -33,6 +72,11 @@ fi
 
 if [[ -z "${webhook_secret_file:-}" ]]; then
   printf '%s\n' 'webhook_secret_file is required' >&2
+  exit 1
+fi
+
+if [[ -z "${infraops_hash_file:-}" ]]; then
+  printf '%s\n' 'infraops_hash_file is required' >&2
   exit 1
 fi
 
@@ -51,8 +95,16 @@ if [[ ! -f "$webhook_secret_file" || ! -r "$webhook_secret_file" || ! -s "$webho
   exit 1
 fi
 
+if [[ ! -f "$infraops_hash_file" || ! -r "$infraops_hash_file" ]] ||
+  [[ $(wc -c < "$infraops_hash_file") -ne 64 ]] ||
+  ! grep -Eq '^[0-9a-fA-F]{64}$' < "$infraops_hash_file"; then
+  printf '%s\n' 'infraops_hash_file must contain exactly 64 hexadecimal characters' >&2
+  exit 1
+fi
+
 secret=$(kubectl create secret generic einblick-secret --namespace lean \
   --from-file="r2-access-key-id=$r2_access_key_id_file" \
   --from-file="r2-secret-access-key=$r2_secret_access_key_file" \
-  --from-file="webhook=$webhook_secret_file" --dry-run=client -o json)
+  --from-file="webhook=$webhook_secret_file" \
+  --from-file="infraops-hash=$infraops_hash_file" --dry-run=client -o json)
 printf '%s\n' "$secret" | kubectl replace --force --namespace lean -f -

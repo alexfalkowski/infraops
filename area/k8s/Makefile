@@ -10,7 +10,7 @@ save-config:
 delete:
 	@kubectl delete namespaces contour circleci metrics-server
 
-# Set up Helm repos and install add-ons (requires CIRCLECI_K8S_TOKEN).
+# Set up Helm repos and install add-ons.
 setup: add-helm-repos update-helm-repos install-helm
 
 # Add Helm repos.
@@ -23,7 +23,7 @@ add-helm-repos:
 update-helm-repos:
 	@helm repo update
 
-# Install CircleCI release agent (requires CIRCLECI_K8S_TOKEN).
+# Install the CircleCI release agent.
 install-circleci:
 	@helm upgrade --install circleci-release circleci/circleci-release-agent --set tokenSecret.token=$(CIRCLECI_K8S_TOKEN) --create-namespace --namespace circleci --set managedNamespaces="{lean}" --set rbac.clusterRoles=false --version 1.8.2 -f circleci/values.yaml --wait --timeout 5m
 
@@ -31,11 +31,11 @@ install-circleci:
 install-metrics-server:
 	@helm upgrade --install metrics-server-release metrics-server/metrics-server --create-namespace --namespace metrics-server --version 3.14.0 --wait --timeout 5m
 
-# Generate the shared self-signed ingress certificate and private key in keys_dir.
+# Generate or replace the self-signed ingress certificate and private key.
 generate-ingress-cert:
 	@./contour/certificate generate "$$keys_dir"
 
-# Create or recreate the ingress TLS Secret in lean from the files in keys_dir.
+# Create or replace the ingress TLS Secret in lean.
 create-ingress-cert:
 	@./contour/certificate "$$keys_dir"
 

@@ -4,7 +4,9 @@ override export openai_api_key_file := $(value openai_api_key_file)
 override export r2_access_key_id_file := $(value r2_access_key_id_file)
 override export r2_secret_access_key_file := $(value r2_secret_access_key_file)
 override export webhook_secret_file := $(value webhook_secret_file)
+override export infraops_hash_file := $(value infraops_hash_file)
 override export keys_dir := $(value keys_dir)
+override export name := $(value name)
 
 # Run kube-score for lean.
 kube-score-lean:
@@ -22,15 +24,21 @@ delete-lean:
 create-lean:
 	@kubectl create namespace lean
 
-# Create Abgleich's GitHub and OpenAI secret in lean (requires github_app_private_key_file, github_webhook_secret_file, and openai_api_key_file).
+# Create Abgleich's Secret in lean.
 abgleich-secret:
 	@./lean/abgleich
 
-# Generate Einblick's webhook signing key in keys_dir.
-generate-einblick-secret:
-	@./lean/einblick generate "$$keys_dir"
+# Generate or replace Einblick's webhook signing key.
+generate-einblick-hook:
+	@./lean/einblick generate-hook "$$keys_dir"
 
-# Create or recreate Einblick's Secret in lean (requires r2_access_key_id_file, r2_secret_access_key_file, and webhook_secret_file).
+generate-einblick-secret: generate-einblick-hook
+
+# Generate an Einblick API token and its SHA-256 hash.
+generate-einblick-token:
+	@./lean/einblick generate-token "$$name" "$$keys_dir"
+
+# Create or replace Einblick's Secret in lean.
 einblick-secret:
 	@./lean/einblick
 
