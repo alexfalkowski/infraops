@@ -39,14 +39,19 @@ id:
 services:
   - id: abgleich
     transports: [http]
+    metrics_interval: 1m
   - id: bezeichner
     transports: [http, grpc]
+    metrics_interval: 1m
   - id: einblick
     transports: [http, grpc]
+    metrics_interval: 2m
   - id: standort
     transports: [http, grpc]
+    metrics_interval: 1m
   - id: web
     transports: [http]
+    metrics_interval: 1m
 telemetry:
   logger:
     kind: otlp
