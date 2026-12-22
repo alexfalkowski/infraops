@@ -65,9 +65,14 @@ before deploying. The apps stack references existing Secrets. Listed volumes
 mount at `/etc/secrets/<secretName>`. Environment references of the form
 `secret:<secretName>/<key>` select a key from the same named Secret.
 
-The following helpers create Secrets in the existing `lean` namespace.
-Supply readable, nonempty credential files outside the repository and confirm
-your kubeconfig context before running either command.
+Before deploying Abgleich v2.17.0, [generate its Einblick token](#http-query-token)
+and install both Secrets below. Keep the existing `infraops` token and hash.
+For a new installation, generate both pairs.
+
+> [!CAUTION]
+> Both helpers replace the entire Secret in `lean` using `kubectl replace --force`.
+> Confirm your kubeconfig context and supply all current credential files from
+> outside the repository. A replacement pod cannot start while its Secret is absent.
 
 ### Abgleich
 
@@ -75,7 +80,8 @@ your kubeconfig context before running either command.
 make -C area/apps abgleich-secret \
   github_app_private_key_file=/absolute/path/to/private-key.pem \
   github_webhook_secret_file=/absolute/path/to/github-webhook-secret \
-  openai_api_key_file=/absolute/path/to/openai-api-key
+  openai_api_key_file=/absolute/path/to/openai-api-key \
+  einblick_api_file="$HOME/keys/einblick/abgleich_api"
 ```
 
 See the [deployed YAML](../area/apps/lean/abgleich.yaml) for the mounted file
@@ -84,10 +90,10 @@ for service credential requirements.
 
 After an application release PR merges to `master`, maintainers with write
 access can comment `/ab diagnose release` on the PR to inspect the `apps/prod`
-rollout. Abgleich reads the Pulumi and CircleCI results from GitHub. Abgleich
-v2.15.0 sends no bearer token, so release diagnoses will lack Einblick log
-excerpts after the Einblick v2.126.0 upgrade. See the
-[release diagnosis settings](https://github.com/alexfalkowski/abgleich/blob/v2.3.0/docs/configuration.md#-release-diagnosis-settings).
+rollout. Abgleich reads the Pulumi and CircleCI results from GitHub and
+authenticates to Einblick for log excerpts. It validates the raw token at
+startup and reads it again for each request. See the
+[release diagnosis settings](https://github.com/alexfalkowski/abgleich/blob/v2.17.0/docs/configuration.md#-release-diagnosis-settings).
 
 ### Einblick
 
@@ -106,7 +112,13 @@ for backup and recovery.
 
 #### HTTP query token
 
-Generate the credential for the production `infraops` client with OpenSSL.
+Generate Abgleich's credential with OpenSSL.
+
+```bash
+make -C area/apps generate-einblick-token name=abgleich keys_dir="$HOME/keys/einblick"
+```
+
+On a new installation, also generate the InfraOps credential.
 
 ```bash
 make -C area/apps generate-einblick-token name=infraops keys_dir="$HOME/keys/einblick"
@@ -115,11 +127,13 @@ make -C area/apps generate-einblick-token name=infraops keys_dir="$HOME/keys/ein
 The target requires `keys_dir` and creates the directory if needed. It writes
 two private files there, prints their paths and refuses to overwrite either file.
 
-- Keep `infraops_api` with the client. The diagnosis collector reads the
+- Supply `abgleich_api` to [Abgleich](#abgleich) without a `Bearer ` prefix
+  or trailing newline.
+- Keep `infraops_api` with InfraOps. The diagnosis collector reads the
   complete token from `EINBLICK_API_TOKEN`.
-- Supply `infraops_hash` to [the Secret helper](#install-einblick-credentials).
-  Einblick reads the SHA-256 hash at startup from
-  `/etc/secrets/einblick/infraops-hash`.
+- Supply `abgleich_hash` and `infraops_hash` to
+  [Einblick](#install-einblick-credentials). It reads both SHA-256 hashes at
+  startup. Keep the raw tokens out of Einblick's Secret.
 
 For another client, choose a name starting with a letter or digit and use
 only letters, digits, dots and hyphens. Generating files alone grants no
@@ -175,28 +189,35 @@ without periods, since the sender also uses it as the Standard Webhooks header I
 
 #### Install Einblick credentials
 
-Before deploying v2.126.0, install the hash alongside the existing R2 and
-webhook credentials. Use the current webhook file's path if it lives elsewhere.
-The helper checks all four files before replacing the entire Secret. The hash
-must contain exactly 64 hexadecimal characters with no trailing newline.
+Install both hashes alongside the existing R2 and webhook credentials.
+Use the current files' paths if they live elsewhere. Each hash must contain
+exactly 64 hexadecimal characters with no trailing newline.
 
 ```bash
 make -C area/apps einblick-secret \
   r2_access_key_id_file=/absolute/path/to/access \
   r2_secret_access_key_file=/absolute/path/to/secret \
   webhook_secret_file="$HOME/keys/einblick/webhook" \
+  abgleich_hash_file="$HOME/keys/einblick/abgleich_hash" \
   infraops_hash_file="$HOME/keys/einblick/infraops_hash"
 ```
 
-A replacement pod cannot start while the Secret is absent. Restart Einblick
-after a Secret or ConfigMap change if the deployment keeps the existing pod.
+After the apps update, restart Einblick if the deployment kept the existing
+pod so it loads the new registry and hashes. Einblick uses `recreate`, so
+expect downtime.
+
+```bash
+(cd area/apps && ./release rollout-einblick)
+kubectl -n lean rollout status deployment/einblick
+```
 
 ### Rotate credentials
 
-The Abgleich helper fails if its Secret already exists. To rotate Einblick's
-query token, generate a new pair with the same name in a fresh `keys_dir`,
-install the new hash and switch the client to the matching token at restart.
-Reuse all unchanged files in the [`einblick-secret` command](#install-einblick-credentials).
+To rotate a query token, generate a pair with the same name in a fresh
+`keys_dir`, install the new hash and restart Einblick. Switch the client
+to the matching token. For Abgleich, rerun [`abgleich-secret`](#abgleich)
+with the new `abgleich_api` file. Queries can fail until the mounted token
+and the active hash match. Reuse all unchanged files in both commands.
 If you rotate the webhook signing key, update `INFRAOPS_WEBHOOK_SECRET` in
 `infraops` to match.
 

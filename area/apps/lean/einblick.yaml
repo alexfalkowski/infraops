@@ -77,6 +77,9 @@ transport:
       kind: opaque
       opaque:
         tokens:
+          - id: abgleich
+            subject: service:abgleich
+            hash: file:/etc/secrets/einblick/abgleich-hash
           - id: infraops
             subject: service:infraops
             hash: file:/etc/secrets/einblick/infraops-hash
