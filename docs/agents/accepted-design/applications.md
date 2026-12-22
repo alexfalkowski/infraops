@@ -42,8 +42,9 @@ headroom during telemetry ingestion and memory headroom during backup.
 ## Einblick HTTP query tokens
 
 Each client name identifies an opaque token with subject `service:<name>`.
-Production registers `infraops` as `service:infraops`. The client keeps
-`<name>_api`. Einblick reads the SHA-256 digest from the mounted Secret at
+Production registers `abgleich` as `service:abgleich` and `infraops` as
+`service:infraops`. The client keeps `<name>_api`. Einblick reads the
+SHA-256 digest from the mounted Secret at
 startup, keeping the bearer out of both the ConfigMap and Einblick's Secret.
 Adding a client requires its own registry entry and hash file.
 
