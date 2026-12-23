@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2155
 set -eo pipefail
 
 # Collects live manifests for app checks, including related resources and shared policy context.
+
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Prints namespace and optional app selection syntax to stderr.
 usage() {
@@ -81,11 +84,7 @@ app_manifests() {
 
   context="$(kubectl get networkpolicies,poddisruptionbudgets --namespace "$namespace" --output json)"
   printf '%s\n%s\n' "$manifests" "$context" \
-    | jq -s '{apiVersion: "v1", kind: "List", items: (.[0].items +
-      [.[1].items[] | select(.metadata.labels["app.kubernetes.io/name"] == null or
-        (.kind == "NetworkPolicy" and .spec.podSelector == {}) or
-        (.kind == "PodDisruptionBudget" and .spec.selector == {}))]
-      | unique_by([.apiVersion, .kind, .metadata.namespace, .metadata.name]))}'
+    | jq -s -f "$SCRIPT_DIR/lib/manifests/merge.jq"
 }
 
 if (($# < 1)); then

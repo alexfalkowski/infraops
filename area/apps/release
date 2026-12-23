@@ -42,11 +42,7 @@ run_update_changes() {
     fi
   fi
 
-  apps="$(jq -r --arg action "$action" '
-    if $action == "images" then .images
-    elif $action == "load" or $action == "verify" then .apps - .inactive
-    else .apps end | .[]
-  ' <<< "$selection")"
+  apps="$(jq -r --arg action "$action" -f "$SCRIPT_DIR/lib/release/apps-for-action.jq" <<< "$selection")"
   if [[ -z "$apps" ]]; then
     printf '%s: skipped; no relevant changes in the last update.\n' "$action"
     return

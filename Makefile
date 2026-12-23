@@ -34,7 +34,7 @@ api-lint:
 
 # Lint repository shell workflow helpers.
 scripts-lint:
-	@shellcheck --external-sources --check-sourced --source-path=SCRIPTDIR area/pulumi-update area/apps/release area/apps/manifests area/apps/kube-score area/apps/kubescape area/apps/lean/abgleich area/apps/lean/einblick area/k8s/contour/certificate
+	@shellcheck --external-sources --check-sourced --source-path=SCRIPTDIR area/pulumi-update area/apps/release area/apps/manifests area/apps/kube-score area/apps/kubescape area/apps/secrets area/k8s/contour/certificate
 
 # Check the API for breaking changes.
 api-breaking:
