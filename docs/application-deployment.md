@@ -39,9 +39,9 @@ When you add an app, include it in `APPS` in the [release entry point](../area/a
 
 ### Telemetry volume
 
-[Einblick](../area/apps/lean/einblick.yaml) temporarily logs only errors. HTTP 5xx responses still appear in request logs. Use metrics to track 4xx responses, including rate-limited requests.
+[Einblick](../area/apps/lean/einblick.yaml) logs at `info`. Routine HTTP and gRPC request summaries follow the trace sampling decision. Requests without a valid trace follow the log level. Use metrics for request totals, including rate-limited requests.
 
-Einblick still logs backup failures. Successful backups and restores no longer appear in stdout or OTLP logs. To check the latest completed backup, look for the snapshot in R2 and its matching `.sha256` marker.
+Trace sampling preserves warnings, errors, and explicit backup and restore messages. Look for `DuckDB backup verified` or `DuckDB snapshot restored` in stdout or OTLP logs. To verify the latest completed backup, look for the snapshot in R2 and its matching `.sha256` marker.
 
 Einblick exports its own metrics every two minutes. Its one-hour Metrics view groups those readings into two-minute buckets. Request counters and duration histograms still include requests between exports.
 
@@ -51,7 +51,7 @@ Keep each service's `metrics_interval` in Einblick's `services` list in sync wit
 
 Deploy or roll back the Einblick image and catalog together. Version 2.127.1 requires a positive interval for every service at startup, and 2.127.0 rejects the key.
 
-Expect downtime when Einblick's single pod is replaced. If the apps update keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`. Once the load issue is resolved, restore `telemetry.logger.level` to `info` and follow the same rollout procedure.
+Expect downtime when Einblick's single pod is replaced. If the apps update keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
 
 These [settings](agents/accepted-design/applications.md#einblick-telemetry-volume) apply only to Einblick's own telemetry. Existing records follow [Einblick's seven-day retention policy](agents/accepted-design/applications.md#einblick-telemetry-retention).
 
