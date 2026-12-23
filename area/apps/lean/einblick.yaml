@@ -55,7 +55,7 @@ services:
 telemetry:
   logger:
     kind: otlp
-    level: error
+    level: info
     protocol: grpc
     endpoint: localhost:9090
     headers:

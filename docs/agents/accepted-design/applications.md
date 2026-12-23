@@ -58,7 +58,7 @@ The IP key relies on trusted forwarding headers from the ingress path. The gRPC 
 
 ## Einblick telemetry volume
 
-Repeated requests put pressure on Einblick's storage. Its logger has no built-in sampling option, so Einblick temporarily uses `error` to drop informational and warning logs. Restore `info` once the load issue is resolved.
+Einblick uses `info` so operators can see warnings, successful backups, and restores. Starting with [Einblick v2.128.0](https://github.com/alexfalkowski/einblick/blob/v2.128.0/docs/configuration.md#-self-telemetry), HTTP and gRPC request summaries include intake or query results. Einblick skips routine successes on unsampled traces to limit storage writes.
 
 Einblick exports its own metrics every two minutes and samples 1% of new root traces. It honors incoming parent sampling decisions so a sampled request can be traced across services.
 
