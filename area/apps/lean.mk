@@ -1,12 +1,7 @@
-override export github_app_private_key_file := $(value github_app_private_key_file)
-override export github_webhook_secret_file := $(value github_webhook_secret_file)
-override export openai_api_key_file := $(value openai_api_key_file)
-override export einblick_api_file := $(value einblick_api_file)
-override export r2_access_key_id_file := $(value r2_access_key_id_file)
-override export r2_secret_access_key_file := $(value r2_secret_access_key_file)
-override export webhook_secret_file := $(value webhook_secret_file)
-override export abgleich_hash_file := $(value abgleich_hash_file)
-override export infraops_hash_file := $(value infraops_hash_file)
+override export app := $(value app)
+override export key := $(value key)
+override export file := $(value file)
+override export rotate := $(value rotate)
 override export keys_dir := $(value keys_dir)
 override export name := $(value name)
 
@@ -26,23 +21,27 @@ delete-lean:
 create-lean:
 	@kubectl create namespace lean
 
-# Create or replace Abgleich's Secret in lean.
-abgleich-secret:
-	@./lean/abgleich
+# Create a Pulumi ESC environment for app=<name>.
+secrets-init:
+	@./secrets init "$$app"
 
-# Generate or replace Einblick's webhook signing key.
+# Add or update an ESC key with app=<name> key=<key> file=<path>.
+secrets-set:
+	@./secrets set "$$app" "$$key" "$$file"
+
+# Sync all mounted Lean Secrets from Pulumi ESC, or select one with app=<name>.
+secrets-sync:
+	@./secrets sync "$$app"
+
+# Generate Einblick's webhook signing key in Pulumi ESC.
 generate-einblick-hook:
-	@./lean/einblick generate-hook "$$keys_dir"
+	@./secrets generate-hook
 
 generate-einblick-secret: generate-einblick-hook
 
-# Generate an Einblick API token and its SHA-256 hash.
+# Generate a client's Einblick API token and hash in Pulumi ESC.
 generate-einblick-token:
-	@./lean/einblick generate-token "$$name" "$$keys_dir"
-
-# Create or replace Einblick's Secret in lean.
-einblick-secret:
-	@./lean/einblick
+	@./secrets generate-token "$$name"
 
 # Setup lean.
 setup-lean: create-lean
