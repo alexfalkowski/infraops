@@ -77,6 +77,9 @@ telemetry:
       kind: ratio
       ratio: 0.01
 transport:
+  access:
+    model: file:/etc/secrets/einblick/access_model.conf
+    policy: file:/etc/secrets/einblick/access_policy.csv
   http:
     token:
       kind: opaque
