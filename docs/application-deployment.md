@@ -81,7 +81,7 @@ For a fresh install, import the keys in the middle column. Use the commands belo
 | Environment | Imported keys | Generated keys |
 | --- | --- | --- |
 | `abgleich` | `github-app-private-key.pem`, `github-webhook-secret`, `openai-api-key` | `einblick-api` |
-| `einblick` | `r2-access-key-id`, `r2-secret-access-key` | `webhook`, `abgleich-hash`, `infraops-hash` |
+| `einblick` | `r2-access-key-id`, `r2-secret-access-key`, [`access_model.conf` and `access_policy.csv`](#http-query-access) | `webhook`, `abgleich-hash`, `infraops-hash` |
 | `infraops` | | `einblick-api` |
 
 ### Add or update a key
@@ -126,7 +126,7 @@ Abgleich reads the Pulumi and CircleCI results from GitHub and authenticates to 
 
 ### Einblick
 
-Before rollout, verify that edge access controls restrict both the log browser and the HTTP query API to authorized users. The browser has no application login. HTTP API queries also require a bearer token.
+Before rollout, verify that edge access controls restrict both the log browser and the HTTP query API to authorized users. The browser has no application login. HTTP API queries require a bearer token and a policy grant for the requested method.
 
 Apply the Cloudflare stack first. Verify the R2 bucket's expiration and lock against [cf.hjson](../area/cf/cf.hjson), then create the credentials with Object Read & Write access scoped to that bucket. See the [R2 guide](providers.md#-cloudflare-r2) for how rules take effect.
 
@@ -145,7 +145,22 @@ Each client's ESC environment stores its token in `secrets.einblick-api`. Einbli
 
 Abgleich reads its token from Kubernetes. For InfraOps, set the diagnosis collector's `EINBLICK_API_TOKEN` to the full token.
 
-To give another client access, create its ESC environment and generate a token. Then register the client name, subject `service:<name>` and mounted hash file in [Einblick's configuration](../area/apps/lean/einblick.yaml).
+#### HTTP query access
+
+The [access model](../area/apps/lean/einblick/access_model.conf) matches the token subject, HTTP method and path, and action exactly. The [policy](../area/apps/lean/einblick/access_policy.csv) grants Abgleich and the InfraOps diagnosis collector only `ListLogs`. A valid token without a matching grant receives HTTP 403.
+
+Before deploying [Einblick v2.130.0](https://github.com/alexfalkowski/einblick/blob/v2.130.0/docs/configuration.md#-query-api-authentication), import both non-secret files from this checkout into ESC and sync the existing `einblick-secret`. Repeat after editing either file. Check the cluster context before syncing.
+
+```bash
+make -C area/apps secrets-set app=einblick key=access_model.conf file=lean/einblick/access_model.conf
+make -C area/apps secrets-set app=einblick key=access_policy.csv file=lean/einblick/access_policy.csv
+kubectl config current-context
+make -C area/apps secrets-sync app=einblick
+```
+
+Einblick reads the files under `/etc/secrets/einblick/` at startup. If the deployment keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
+
+To give another client access, create its ESC environment and generate a token. Register the client name, subject `service:<name>` and mounted hash file in [Einblick's configuration](../area/apps/lean/einblick.yaml). Add a policy row for each method that subject needs.
 
 #### Deployment events
 

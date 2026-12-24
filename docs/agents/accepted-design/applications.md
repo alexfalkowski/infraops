@@ -42,6 +42,8 @@ Each client keeps its own opaque token. Production registers `abgleich` as `serv
 
 Einblick reads the SHA-256 hash from its mounted Secret at startup. The raw token stays out of Einblick's ConfigMap and Secret. Each new client needs a registry entry with the subject `service:<name>` and its own hash file.
 
+Einblick v2.130.0 also requires a policy grant for each HTTP query method. The [Casbin model](../../../area/apps/lean/einblick/access_model.conf) and [policy](../../../area/apps/lean/einblick/access_policy.csv) contain no credentials, so we keep them in Git and mount them alongside the hashes through the [existing Secret workflow](../../application-deployment.md#http-query-access).
+
 [Production configuration](../../../area/apps/lean/einblick.yaml) · [Token generation](../../application-deployment.md#http-query-token)
 
 ## Einblick HTTP rate limit
