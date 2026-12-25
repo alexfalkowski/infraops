@@ -21,7 +21,7 @@
       name: bezeichner
       namespace: lean
       domain: lean-thoughts.com
-      version: 2.53.0
+      version: 2.54.0
       resource: small
       replicas: 2
       strategy: rolling
