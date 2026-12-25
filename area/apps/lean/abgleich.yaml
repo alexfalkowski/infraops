@@ -74,10 +74,16 @@ review:
     timeout: 40m
   test:
     provider: openai
-    model: gpt-6.2-sol
+    model: gpt-6.3-astra
     effort: high
     interval: 15m
-    timeout: 20m
+    timeout: 40m
+  doc:
+    provider: openai
+    model: gpt-6.3-astra
+    effort: high
+    interval: 15m
+    timeout: 40m
 scheduler:
   interval: 15m
   timeout: 5m
