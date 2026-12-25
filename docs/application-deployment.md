@@ -170,7 +170,9 @@ To give another client access, create its ESC environment and generate a token. 
 
 #### Deployment events
 
-Einblick v2.96.0 registers `POST /events` when `hooks` is configured. The production Ingress routes this path to Einblick. The receiver verifies each request using the Standard Webhooks signing key.
+Deploy or roll back the Einblick image and [configuration](../area/apps/lean/einblick.yaml) together. Einblick v2.133.0 moves `hooks` to `transport.hooks` and removes `transport.http.token.kind`. The webhook key and HTTP query token hashes stay the same.
+
+The production Ingress routes `POST /events` to Einblick. The receiver verifies each request using the Standard Webhooks signing key in `transport.hooks`.
 
 For initial setup, generate the signing key in Einblick's ESC environment.
 

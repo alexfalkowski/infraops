@@ -30,10 +30,6 @@ backup:
 health:
   duration: 1s
   timeout: 1s
-hooks:
-  key: infraops
-  secrets:
-    infraops: file:/etc/secrets/einblick/webhook
 id:
   kind: ksuid
 services:
@@ -82,7 +78,6 @@ transport:
     policy: file:/etc/secrets/einblick/access_policy.csv
   http:
     token:
-      kind: opaque
       opaque:
         tokens:
           - id: abgleich
@@ -109,3 +104,7 @@ transport:
       tokens: 32
       interval: 1s
     timeout: 5s
+  hooks:
+    key: infraops
+    secrets:
+      infraops: file:/etc/secrets/einblick/webhook
