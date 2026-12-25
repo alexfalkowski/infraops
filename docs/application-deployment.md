@@ -41,7 +41,7 @@ When you add an app, include it in `APPS` in the [release entry point](../area/a
 
 [Einblick](../area/apps/lean/einblick.yaml) logs at `info`. Routine HTTP and gRPC request summaries follow the trace sampling decision. Requests without a valid trace follow the log level. Use metrics for request totals, including rate-limited requests.
 
-Trace sampling preserves warnings, errors, and explicit backup and restore messages. Look for `DuckDB backup verified` or `DuckDB snapshot restored` in stdout or OTLP logs. To verify the latest completed backup, look for the snapshot in R2 and its matching `.sha256` marker.
+Trace sampling preserves warnings, errors, and explicit backup and restore messages. Look for `DuckDB backup verified` or `DuckDB snapshot restored` in stdout or OTLP logs. Check the `einblick` R2 bucket under `snapshots/v2/` for the snapshot and its matching `.sha256` marker.
 
 Einblick exports its own metrics every two minutes. Its one-hour Metrics view groups those readings into two-minute buckets. Request counters and duration histograms still include requests between exports.
 
@@ -54,6 +54,12 @@ Deploy or roll back the Einblick image and catalog together. Version 2.127.1 req
 Expect downtime when Einblick's single pod is replaced. If the apps update keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
 
 These [settings](agents/accepted-design/applications.md#einblick-telemetry-volume) apply only to Einblick's own telemetry. Existing records follow [Einblick's seven-day retention policy](agents/accepted-design/applications.md#einblick-telemetry-retention).
+
+### Einblick backup prefix
+
+Before switching from `snapshots/v1` to `snapshots/v2`, copy the latest verified snapshot with its original filename and `sha256` metadata. Verify the copied bytes against the SHA-256 in the filename. R2 can change the ETag during a copy, so write the adjacent `.sha256` marker using the checksum, a newline and the destination's quoted ETag with no trailing newline. Set the marker's `sha256` metadata to the SHA-256 of that body.
+
+Before restarting, check that both prefixes still have the same latest verified capture. [Einblick](https://github.com/alexfalkowski/einblick/blob/v2.132.0/docs/operations.md#-duckdb-snapshot-publication) takes a new backup if the capture is at least 24 hours old or no snapshot verifies. Copying preserves the original capture time. Leave the old objects to [expire](providers.md#-r2-object-expiration).
 
 ## 🔐 Create application Secrets
 

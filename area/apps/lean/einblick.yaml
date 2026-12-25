@@ -11,7 +11,7 @@ duckdb:
   threads: 1
 backup:
   workspace: /staging
-  prefix: snapshots/v1
+  prefix: snapshots/v2
   compressor: zstd
   restore_timeout: 6m
   retry_delay: 1m
