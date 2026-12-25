@@ -1,2 +1,0 @@
-p, service:abgleich, http:POST /einblick.v1.Service/ListLogs, invoke
-p, service:infraops, http:POST /einblick.v1.Service/ListLogs, invoke

@@ -87,7 +87,7 @@ For a fresh install, import the keys in the middle column. Use the commands belo
 | Environment | Imported keys | Generated keys |
 | --- | --- | --- |
 | `abgleich` | `github-app-private-key.pem`, `github-webhook-secret`, `openai-api-key` | `einblick-api` |
-| `einblick` | `r2-access-key-id`, `r2-secret-access-key`, [`access_model.conf` and `access_policy.csv`](#http-query-access) | `webhook`, `abgleich-hash`, `infraops-hash` |
+| `einblick` | `r2-access-key-id`, `r2-secret-access-key` | `webhook`, `abgleich-hash`, `infraops-hash` |
 | `infraops` | | `einblick-api` |
 
 ### Add or update a key
@@ -104,6 +104,8 @@ make -C area/apps secrets-set app=abgleich key=github-app-private-key.pem file="
 When you're ready, [sync the app to Kubernetes](#sync-to-kubernetes).
 
 ### Sync to Kubernetes
+
+If Einblick still reads its access model and policy from `einblick-secret`, [deploy the inline configuration](#http-query-access) before syncing Einblick or all apps. Syncing too early can remove files the old configuration needs at startup.
 
 Check that `kubectl` points to the right cluster and that ESC has the intended values. Sync overwrites conflicting changes to the selected keys, including manual edits in Kubernetes. Choose one of the two sync commands.
 
@@ -153,18 +155,11 @@ Abgleich reads its token from Kubernetes. For InfraOps, set the diagnosis collec
 
 #### HTTP query access
 
-The [access model](../area/apps/lean/einblick/access_model.conf) matches the token subject, HTTP method and path, and action exactly. The [policy](../area/apps/lean/einblick/access_policy.csv) grants Abgleich and the InfraOps diagnosis collector only `ListLogs`. A valid token without a matching grant receives HTTP 403.
+The Casbin model and policy live under `transport.access` in [Einblick's configuration](../area/apps/lean/einblick.yaml). The model matches the token subject, HTTP method and path, and action exactly. The policy grants Abgleich and the InfraOps diagnosis collector only `ListLogs`. A valid token without a matching grant receives HTTP 403.
 
-Before deploying [Einblick v2.130.0](https://github.com/alexfalkowski/einblick/blob/v2.130.0/docs/configuration.md#-query-api-authentication), import both non-secret files from this checkout into ESC and sync the existing `einblick-secret`. Repeat after editing either file. Check the cluster context before syncing.
+The apps stack deploys both values through the ConfigMap. Einblick reads them at startup. If the deployment keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
 
-```bash
-make -C area/apps secrets-set app=einblick key=access_model.conf file=lean/einblick/access_model.conf
-make -C area/apps secrets-set app=einblick key=access_policy.csv file=lean/einblick/access_policy.csv
-kubectl config current-context
-make -C area/apps secrets-sync app=einblick
-```
-
-Einblick reads the files under `/etc/secrets/einblick/` at startup. If the deployment keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
+When migrating from mounted files, wait until the new pod is ready before [syncing Einblick](#sync-to-kubernetes). The old keys `access_model.conf` and `access_policy.csv` must be absent from `alexfalkowski/lean/einblick` in ESC for the sync to succeed.
 
 To give another client access, create its ESC environment and generate a token. Register the client name, subject `service:<name>` and mounted hash file in [Einblick's configuration](../area/apps/lean/einblick.yaml). Add a policy row for each method that subject needs.
 
