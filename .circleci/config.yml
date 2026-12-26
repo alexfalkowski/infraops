@@ -26,6 +26,13 @@ workflows:
             api/infraops/v2/.* bump true
             go.* bump true
 
+            Makefile secrets true
+            bin.* secrets true
+            cmd/secrets/.* secrets true
+            internal/secrets/.* secrets true
+            internal/log/.* secrets true
+            go.* secrets true
+
             Makefile format true
             bin.* format true
             cmd/format/.* format true

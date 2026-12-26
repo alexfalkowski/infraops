@@ -28,7 +28,7 @@ The signing key stays in the existing `infraops` CircleCI context. Only `apps_up
 
 ## CircleCI validation and updates
 
-The setup workflow uses path filtering to enable Pulumi area jobs. It also selects when `build` runs `make build-bump` and `make build-format`.
+The setup workflow uses path filtering to enable Pulumi area jobs. It also selects when `build` runs `make build-bump`, `make build-format` and `make build-secrets`.
 
 The `build` job runs `make lint`, `make scripts-lint`, `make api-lint`, and `make sec`. The `specs` job runs `make specs`, `make coverage`, and `make codecov-upload`. Both jobs can skip app version-only changes.
 

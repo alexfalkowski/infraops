@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generates a Cloudflare origin certificate or installs it from local files.
+# Generates a self-signed ingress certificate or installs it from local files.
 
 set -eo pipefail
 
@@ -18,16 +18,10 @@ if [[ "${1:-}" == "generate" ]]; then
   fi
 
   certificate_dir=$(mktemp -d "$keys_dir/.ingress-tls.XXXXXXXX")
-  trap 'rm -f -- "$certificate_dir/tls.crt" "$certificate_dir/tls.key" "$certificate_dir/openssl.log"; rmdir -- "$certificate_dir"' EXIT
+  trap 'rm -f -- "$certificate_dir/tls.crt" "$certificate_dir/tls.key"; rmdir -- "$certificate_dir"' EXIT
 
-  if ! openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
-    -subj '/CN=*.lean-thoughts.com' \
-    -addext 'subjectAltName=DNS:*.lean-thoughts.com' \
-    -keyout "$certificate_dir/tls.key" -out "$certificate_dir/tls.crt" \
-    2>"$certificate_dir/openssl.log"; then
-    cat "$certificate_dir/openssl.log" >&2
-    exit 1
-  fi
+  script_dir=$(cd -- "$(dirname "$0")" && pwd)
+  "$script_dir/../../../secrets" generate tls -dns '*.lean-thoughts.com' -out "$certificate_dir"
 
   mv -f -- "$certificate_dir/tls.crt" "$certificate_dir/tls.key" "$keys_dir/"
   printf '%s\n' "$keys_dir/tls.crt" "$keys_dir/tls.key"

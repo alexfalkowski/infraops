@@ -10,6 +10,14 @@ Other testing environments verify the CLI behavior of `cmd/bump` and `cmd/format
 
 [Bump command](../../../cmd/bump/bump.go) · [Version updater](../../../internal/app/version/version.go) · [Version tests](../../../internal/app/version/version_test.go) · [Format tests](../../../cmd/format/format_test.go)
 
+## Offline secret generation
+
+`cmd/secrets` uses the Go standard library. Password hashing is the sole exception and uses `golang.org/x/crypto/bcrypt` from our existing `x/crypto` dependency. Keep the CLI independent of `go-service` and Pulumi. The entrypoint passes streams and arguments to [cmd.Run](../../../cmd/secrets/internal/cmd/cmd.go). The command has several subcommands, so its private packages handle dispatch, [flag parsing](../../../cmd/secrets/internal/flag/values.go) and [I/O](../../../cmd/secrets/internal/io/io.go). `internal/secrets` owns credential generation, hashing and private file creation. The application and ingress helpers use it for local generation and retain responsibility for rotation and deployment.
+
+Operators build `./secrets` explicitly with `make build-secrets` at the repository root. The area scripts call that binary directly so the root Makefile owns the build and the area Makefiles need no list of Go source dependencies.
+
+[Operator commands](../../configuration.md#-offline-secrets) · [CLI](../../../cmd/secrets/secrets.go) · [Implementation](../../../internal/secrets)
+
 ## HJSON writes
 
 `internal/config.Write` preserves the existing file mode and appends a trailing newline. Standalone tests for those two narrow behaviors are outside the accepted test scope.

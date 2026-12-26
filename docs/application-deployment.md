@@ -65,7 +65,12 @@ Before restarting, check that both prefixes still have the same latest verified 
 
 Pulumi ESC stores each app's credentials under `alexfalkowski/lean`. Sync them from your workstation before the first deployment and whenever you change a credential. CircleCI doesn't run the sync.
 
-Install `jq`, OpenSSL and a Pulumi CLI that supports `pulumi env set --file` and `--string`. From the repository root, run `make pulumi-login`.
+Follow the [bootstrap instructions](../README.md#-bootstrap) and install `jq` and a Pulumi CLI that supports `pulumi env set --file` and `--string`. Before generating or syncing credentials, build the [offline secrets CLI](configuration.md#-offline-secrets) and log in to Pulumi from the repository root.
+
+```bash
+make build-secrets
+make pulumi-login
+```
 
 > [!CAUTION]
 > Check who can read the credentials before you upload them. If CircleCI uses your [personal Pulumi token](https://www.pulumi.com/docs/administration/concepts/access-tokens/), jobs with that token can read the same secrets you can. Keep credentials out of Git, command arguments, logs and terminal output.

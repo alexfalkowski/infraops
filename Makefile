@@ -55,3 +55,7 @@ build-events: dep
 # Build format.
 build-format: dep
 	@go build -ldflags="-s -w" -mod vendor -tags netgo -a cmd/format/format.go
+
+# Build the offline secrets CLI.
+build-secrets: dep
+	@go build -ldflags="-s -w" -mod vendor -tags netgo -a ./cmd/secrets
