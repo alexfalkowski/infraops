@@ -120,5 +120,6 @@ targets and README-documented workflows before running them directly.
 
 - Pulumi entrypoints follow: read HJSON, convert protobuf model, create resources.
 - Conversion/resource pattern: `ConvertX(*v2.X) *X`, then `CreateX(ctx, *X) error`.
-- CLI tools use `internal/log.NewLogger()`.
+- `cmd/bump`, `cmd/events` and `cmd/format` use `log.NewLogger(os.Stdout)` from `internal/log`.
+  `cmd/secrets` uses `log.NewLogger(stderr)` to keep diagnostics separate from credential output.
 - `internal/config.Read` uses HJSON unmarshal into protobuf messages.

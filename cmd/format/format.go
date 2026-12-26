@@ -102,7 +102,7 @@ func validateConfigKind(path, kind string) error {
 }
 
 func main() {
-	logger := log.NewLogger()
+	logger := log.NewLogger(os.Stdout)
 
 	if err := run(); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

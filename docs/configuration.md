@@ -36,6 +36,38 @@ Both commands accept `-p <path>` to override the default configuration file. The
 
 For the version helper example, set `app_name` to an application's `name` in the configuration. The helper defaults to `area/apps/apps.hjson` and expects a semantic version from automation. Use `-h` for the full flags.
 
+## 🔐 Offline secrets
+
+Before going offline, [bootstrap the repository](../README.md#-bootstrap) and run `make build-secrets` from the repository root. Setup and the build may need network access to fetch the tooling and Go dependencies. The compiled `./secrets` binary runs offline.
+
+Keep the destination directory private and outside Git. If either file exists, choose new filenames before running the example.
+
+```bash
+./secrets -h
+mkdir -p -m 700 "$HOME/keys"
+./secrets generate password -out "$HOME/keys/alice-password"
+./secrets hash bcrypt -out "$HOME/keys/alice-password-hash" < "$HOME/keys/alice-password"
+```
+
+Store the password in a password manager and remove the temporary plaintext file after transfer. Give the service only the hash through its `password_hash` source. Restart instances that load credentials at startup. To provision an existing password, supply its exact bytes through a pipe or protected file. A trailing newline becomes part of the password.
+
+The area Make targets for [Einblick credentials](application-deployment.md#einblick) and [ingress TLS](cluster-add-ons.md#-ingress-and-tls) use the existing `./secrets` binary. Run `make build-secrets` again after changes to the CLI or its dependencies.
+
+| Command after `./secrets` | Result |
+| --- | --- |
+| `generate random` | 32 random bytes encoded as unpadded Base64URL. Select `-encoding base64url`, `base64`, `hex` or `alphanumeric`. |
+| `generate password` | 32 alphanumeric characters. Both random and password accept `-length` from 1 to 65536, counting input bytes or alphanumeric characters. |
+| `generate opaque -service einblick -id abgleich` | JSON with the client's `bearer` and the server's `hash`, the lowercase SHA-256 hex digest of the full bearer. Store them separately. |
+| `generate webhook` | 32 random bytes in padded standard Base64 for Standard Webhooks. |
+| `generate aes`, `generate hmac` | 32 or 64 alphanumeric characters respectively. Store them verbatim. |
+| `generate ed25519 -out DIR` | PKIX public and PKCS#8 private PEM files named `ed25519_public` and `ed25519_private`. |
+| `generate rsa -out DIR` | 4096-bit PKCS#1 PEM files named `rsa_public` and `rsa_private`. |
+| `generate tls -dns example.org -out DIR` | A self-signed server certificate and RSA key in `tls.crt` and `tls.key`. |
+| `hash bcrypt` | A cost-10 bcrypt hash of 1 to 72 input bytes. |
+| `hash sha256`, `hash sha512` | Lowercase hexadecimal digest of the exact input bytes. |
+
+Use `-out` for a new file or pipe the result directly to a trusted consumer. Single values have no trailing newline. Service names and client IDs must start with a letter or digit and contain only ASCII letters, digits, dots or hyphens. Key pairs require an existing directory. The CLI creates files with mode `0600` and refuses to overwrite them. Shell redirection with `>` bypasses those file protections. The CLI rejects terminal input and output, reports errors on stderr and exits nonzero on failure.
+
 ## 🧬 Schema changes
 
 After editing [service.proto](../api/infraops/v2/service.proto), run `make api-generate` and include the generated `service.pb.go` in the same change. Run `make dep` before local validation.

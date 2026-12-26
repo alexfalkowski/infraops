@@ -16,6 +16,9 @@ parameters:
   bump:
     type: boolean
     default: false
+  secrets:
+    type: boolean
+    default: false
   format:
     type: boolean
     default: false
@@ -100,6 +103,10 @@ jobs:
           condition: << pipeline.parameters.format >>
           steps:
             - run: make build-format
+      - when:
+          condition: << pipeline.parameters.secrets >>
+          steps:
+            - run: make build-secrets
       - run: make api-lint
       # Re-enable after the Application field renumbering and storage schema changes reach master.
       # - run: make api-breaking

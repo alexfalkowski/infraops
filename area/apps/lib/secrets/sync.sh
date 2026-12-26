@@ -3,12 +3,18 @@
 
 # Only unquoted file references under this app's mount belong to its Secret.
 mounted_keys() {
-  awk -v prefix="file:/etc/secrets/$1/" '
+  awk -v field="${3:-}" -v prefix="file:/etc/secrets/$1/" '
     $1 ~ /^#/ || $2 ~ /^#/ { next }
     {
       # In "- hash: file:..." the list marker shifts the value to field three.
-      value = ($1 == "-" && $2 ~ /:$/) ? $3 : $2
-      if (index(value, prefix) == 1) {
+      key = ($1 == "-" && $2 ~ /:$/) ? 2 : 1
+      name = $key
+      # Strip matching quotes from the YAML key only. \047 is a single quote.
+      if (name ~ /^".*":$/ || name ~ /^\047.*\047:$/) {
+        name = substr(name, 2, length(name) - 3) ":"
+      }
+      value = $(key + 1)
+      if ((field == "" || name == field) && index(value, prefix) == 1) {
         print substr(value, length(prefix) + 1)
       }
     }
@@ -23,7 +29,7 @@ secret_manifest() {
 # Prepare every selected Secret and check the token pair before the first write.
 sync_secrets() {
   local app config keys values manifest
-  local client_hash server_hash
+  local client_hash server_hash token_keys
   local -a manifests=()
 
   for config in lean/*.yaml; do
@@ -45,7 +51,8 @@ sync_secrets() {
         client_hash=$(printf '%s' "$values" | abgleich_token_hash)
         ;;
       einblick)
-        server_hash=$(printf '%s' "$values" | registered_abgleich_hash)
+        token_keys=$(mounted_keys "$app" "$config" hash:)
+        server_hash=$(printf '%s' "$values" | registered_abgleich_hash "$token_keys")
         ;;
     esac
 

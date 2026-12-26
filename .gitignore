@@ -19,4 +19,5 @@ test/reports/*
 /bump
 /events
 /format
+/secrets
 /area/apps/.release-selection.json

@@ -55,6 +55,7 @@ and managing stack state.
 ## 📚 Documentation
 
 - [Configuration](docs/configuration.md) covers HJSON, the schema, and maintainer tools.
+- [Offline secrets](docs/configuration.md#-offline-secrets) covers credential generation, key pairs and password hashing.
 - [Application deployment](docs/application-deployment.md) covers cluster preparation,
   Secrets, rollouts, and post-update checks.
 - [Application storage](docs/application-storage.md) covers persistent volumes,

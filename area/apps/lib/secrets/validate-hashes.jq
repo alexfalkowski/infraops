@@ -1,7 +1,8 @@
+# Only hash: references are opaque token digests. password_hash: uses bcrypt.
 def hashes:
-  to_entries[]
-  | select(.key | endswith("-hash"))
-  | .value;
+  . as $secrets
+  | ($keys | split("\n"))[]
+  | $secrets[.];
 
 if all(hashes; test("^[0-9a-fA-F]{64}\\z")) then
   ."abgleich-hash" | ascii_downcase

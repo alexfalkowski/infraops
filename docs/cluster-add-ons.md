@@ -33,9 +33,10 @@ Update the release agent's resources in the [CircleCI values](../area/k8s/circle
 
 Cloudflare uses `full` SSL mode and connects to Envoy over HTTPS. Envoy forwards HTTP to app port `8080`. Contour trusts one forwarded-header hop for Cloudflare behind the TCP load balancer. Review the hop count if you add another HTTP proxy.
 
-Each namespace with public app Ingresses needs an `ingress-tls` TLS Secret that covers its configured hosts. The generator uses OpenSSL to generate a certificate and key for `*.lean-thoughts.com`. Each successful run replaces `tls.crt` and `tls.key` in `keys_dir`.
+Each namespace with public app Ingresses needs an `ingress-tls` TLS Secret that covers its configured hosts. After [bootstrap](../README.md#-bootstrap), build the [offline secrets CLI](configuration.md#-offline-secrets) from the repository root before generating a self-signed certificate for `*.lean-thoughts.com`. Each successful generation replaces `tls.crt` and `tls.key` in `keys_dir`.
 
 ```bash
+make build-secrets
 make -C area/k8s generate-ingress-cert keys_dir="$HOME/code/keys"
 make -C area/k8s create-ingress-cert keys_dir="$HOME/code/keys"
 ```
