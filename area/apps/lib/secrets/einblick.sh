@@ -1,6 +1,32 @@
 #!/usr/bin/env bash
 # Generate Einblick credentials and check the token pair used by Abgleich.
 
+# Create a local password and bcrypt hash for one session user.
+generate_user() {
+  local dir password hash
+  if [[ ! "$1" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
+    printf '%s\n' 'name must start with a letter or digit and contain only letters, digits, dots, underscores or hyphens' >&2
+    return 1
+  fi
+
+  dir="${HOME:?}/keys/einblick"
+  password="$dir/${1}_passwd"
+  hash="$dir/${1}_hash"
+  if [[ -e "$hash" || -L "$hash" ]]; then
+    printf 'Refusing to overwrite %s\n' "$hash" >&2
+    return 1
+  fi
+
+  umask 077
+  mkdir -p -- "$dir"
+  "$SCRIPT_DIR/../../secrets" generate password -out "$password"
+  if ! "$SCRIPT_DIR/../../secrets" hash bcrypt -out "$hash" < "$password"; then
+    rm -f -- "$password"
+    return 1
+  fi
+  printf '%s\n' "$password" "$hash"
+}
+
 # Require explicit rotation before replacing an existing credential.
 check_destination() {
   if [[ -n "${keys_dir:-}" ]]; then

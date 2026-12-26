@@ -85,14 +85,14 @@ make -C area/apps secrets-init app=einblick
 make -C area/apps secrets-init app=infraops
 ```
 
-If the apps are already running, import the credentials they use today, including the webhook key and both token pairs. Skip the generation steps and keep your original files outside the repository until you've verified the import.
+If the apps are already running, import the credentials they use today, including the webhook key and both token pairs. Skip generation for credentials you already have and keep your original files outside the repository until you've verified the import.
 
 For a fresh install, import the keys in the middle column. Use the commands below to generate the rest.
 
 | Environment | Imported keys | Generated keys |
 | --- | --- | --- |
 | `abgleich` | `github-app-private-key.pem`, `github-webhook-secret`, `openai-api-key` | `einblick-api` |
-| `einblick` | `r2-access-key-id`, `r2-secret-access-key` | `webhook`, `abgleich-hash`, `infraops-hash` |
+| `einblick` | `r2-access-key-id`, `r2-secret-access-key`, `afalkowski_hash` | `webhook`, `abgleich-hash`, `infraops-hash` |
 | `infraops` | | `einblick-api` |
 
 ### Add or update a key
@@ -110,7 +110,7 @@ When you're ready, [sync the app to Kubernetes](#sync-to-kubernetes).
 
 ### Sync to Kubernetes
 
-If Einblick still reads its access model and policy from `einblick-secret`, [deploy the inline configuration](#http-query-access) before syncing Einblick or all apps. Syncing too early can remove files the old configuration needs at startup.
+If Einblick still reads its access model and policy from `einblick-secret`, [deploy the inline configuration without session credentials](#http-query-access) before syncing Einblick or all apps. Syncing too early can remove files the old configuration needs at startup.
 
 Check that `kubectl` points to the right cluster and that ESC has the intended values. Sync overwrites conflicting changes to the selected keys, including manual edits in Kubernetes. Choose one of the two sync commands.
 
@@ -145,6 +145,30 @@ Apply the Cloudflare stack first. Verify the R2 bucket's expiration and lock aga
 
 See the [deployed YAML](../area/apps/lean/einblick.yaml) for the mounted file paths and [Einblick operations](https://github.com/alexfalkowski/einblick/blob/master/docs/operations.md) for backup and recovery.
 
+#### Local session credentials
+
+Build the [offline secrets CLI](configuration.md#-offline-secrets) once with `make build-secrets`. From the repository root, replace `afalkowski` with the username for each new pair.
+
+```bash
+make -C area/apps generate-einblick-user name=afalkowski
+```
+
+The command creates two private files in `~/keys/einblick` and prints their paths. It saves the password in `afalkowski_passwd` and the bcrypt hash in `afalkowski_hash`. It refuses to overwrite either file. Store the password in a password manager and remove the plaintext file after transfer.
+
+Generation runs offline. For each new user, add a `name` and `password_hash` under `transport.http.session.users` in [Einblick's configuration](../area/apps/lean/einblick.yaml). Use the unquoted path `file:/etc/secrets/einblick/<name>_hash`. Import only the hash into ESC.
+
+```bash
+make -C area/apps secrets-set app=einblick key=afalkowski_hash file="$HOME/keys/einblick/afalkowski_hash"
+```
+
+On a fresh install, import the R2 keys and generate the [HTTP query tokens](#http-query-token) and [webhook key](#deployment-events) before syncing. Once ESC has every key referenced in Einblick's YAML, [sync Einblick](#sync-to-kubernetes) before deploying the configuration.
+
+```bash
+make -C area/apps secrets-sync app=einblick
+```
+
+Einblick reads hashes at startup. Configuring credentials alone leaves browser access unchanged.
+
 #### HTTP query token
 
 For a new installation, generate the two client credentials. Run one generation command at a time. Overlapping runs for the same client can both pass the existing credential check and leave a token that doesn't match its hash.
@@ -164,7 +188,7 @@ The Casbin model and policy live under `transport.access` in [Einblick's configu
 
 The apps stack deploys both values through the ConfigMap. Einblick reads them at startup. If the deployment keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
 
-When migrating from mounted files, wait until the new pod is ready before [syncing Einblick](#sync-to-kubernetes). The old keys `access_model.conf` and `access_policy.csv` must be absent from `alexfalkowski/lean/einblick` in ESC for the sync to succeed.
+When migrating from mounted files, first deploy the inline model and policy without `transport.http.session`. Wait for the new pod to become ready before removing `access_model.conf` and `access_policy.csv` from `alexfalkowski/lean/einblick` in ESC. Then import the [session password hash](#local-session-credentials) and [sync Einblick](#sync-to-kubernetes) from the checkout that includes `transport.http.session`. Deploy that configuration after the sync succeeds so the hash is available at startup.
 
 To give another client access, create its ESC environment and generate a token. Register the client name, subject `service:<name>` and mounted hash file in [Einblick's configuration](../area/apps/lean/einblick.yaml). Add a policy row for each method that subject needs.
 
@@ -202,7 +226,9 @@ When you retry a delivery, reuse the original event fields. The sender keeps the
 
 ### Rotate credentials
 
-Use `rotate=true` to replace an existing credential. The generation command updates ESC only.
+To replace a session password, first check `~/keys/einblick` for the old files. Move any existing hash to a private backup location and remove the plaintext file once the password is in your password manager. [Generate a new pair](#local-session-credentials) with the same username. Import only the new hash into ESC, sync Einblick and [restart it](#-restart-applications) to load the new hash.
+
+Use `rotate=true` only for HTTP query tokens and the webhook key. These generation commands update ESC only.
 
 To rotate Abgleich's token, generate the new pair, sync Einblick and restart it so it loads the new hash. Then sync Abgleich. Expect downtime while Einblick restarts. Queries can fail until Abgleich picks up the new token.
 
