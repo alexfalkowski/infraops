@@ -84,6 +84,7 @@ Application helpers:
 
 ```bash
 make -C area/apps save-config
+make -C area/apps generate-einblick-user name=alice
 make -C area/apps setup
 make -C area/apps delete
 make -C area/apps rollout
@@ -100,6 +101,7 @@ Config tools:
 ```bash
 make build-format
 make build-bump
+make build-secrets
 ```
 
 The generated helper binaries are maintainer/operator tools; prefer the Make

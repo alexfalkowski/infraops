@@ -90,6 +90,10 @@ transport:
       p, service:abgleich, http:POST /einblick.v1.Service/ListLogs, invoke
       p, service:infraops, http:POST /einblick.v1.Service/ListLogs, invoke
   http:
+    session:
+      users:
+        - name: afalkowski
+          password_hash: file:/etc/secrets/einblick/afalkowski_hash
     token:
       opaque:
         tokens:

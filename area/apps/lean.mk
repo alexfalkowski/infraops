@@ -43,5 +43,9 @@ generate-einblick-secret: generate-einblick-hook
 generate-einblick-token:
 	@./secrets generate-token "$$name"
 
+# Generate a local Einblick password and bcrypt hash for name=<username>.
+generate-einblick-user:
+	@./secrets generate-user "$$name"
+
 # Setup lean.
 setup-lean: create-lean
