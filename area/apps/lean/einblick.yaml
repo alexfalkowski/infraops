@@ -9,6 +9,7 @@ duckdb:
   path: /data/recent.duckdb
   memory_limit: 1024MiB
   threads: 1
+  expiration_batch_size: 25000
 backup:
   workspace: /staging
   prefix: snapshots/v2
