@@ -42,7 +42,7 @@ services:
     metrics_interval: 1m
   - id: einblick
     transports: [http, grpc]
-    metrics_interval: 2m
+    metrics_interval: 1m
   - id: standort
     transports: [http, grpc]
     metrics_interval: 1m
@@ -61,7 +61,7 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: localhost:9090
-    interval: 2m
+    interval: 1m
     headers:
       metrics-origin: env:SERVICE_NAME
   tracer:
@@ -72,7 +72,7 @@ telemetry:
       trace-origin: env:SERVICE_NAME
     sampler:
       kind: ratio
-      ratio: 0.01
+      ratio: 0.1
 transport:
   access:
     model: |
@@ -90,11 +90,27 @@ transport:
     policy: |
       p, service:abgleich, http:POST /einblick.v1.Service/ListLogs, invoke
       p, service:infraops, http:POST /einblick.v1.Service/ListLogs, invoke
+      p, user:afalkowski, http:GET /{$}, invoke
+      p, user:afalkowski, http:GET /logs, invoke
+      p, user:afalkowski, http:PUT /logs, invoke
+      p, user:afalkowski, http:GET /logs/activity, invoke
+      p, user:afalkowski, http:GET /metrics, invoke
+      p, user:afalkowski, http:PUT /metrics, invoke
+      p, user:afalkowski, http:GET /traces, invoke
+      p, user:afalkowski, http:PUT /traces, invoke
+      p, user:afalkowski, http:GET /traces/activity, invoke
+      p, user:afalkowski, http:GET /events, invoke
+      p, user:afalkowski, http:PUT /events, invoke
+      p, user:afalkowski, http:POST /sign-out, invoke
   http:
     session:
       users:
         - name: afalkowski
           password_hash: file:/etc/secrets/einblick/afalkowski_hash
+      idle_timeout: 30m
+      lifetime: 8h
+      store:
+        kind: ttlcache
     token:
       opaque:
         tokens:
@@ -109,11 +125,9 @@ transport:
       tokens: 5
       interval: 1s
       paths:
-        "GET /logs":
+        "GET /sign-in":
           tokens: 1
-        "GET /metrics":
-          tokens: 1
-        "GET /traces":
+        "POST /sign-in":
           tokens: 1
     timeout: 10s
   grpc:
