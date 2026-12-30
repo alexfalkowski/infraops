@@ -8,6 +8,10 @@ updates:
       prefix: "feat"
       prefix-development: "build"
       include: "scope"
+    groups:
+      opentelemetry:
+        patterns:
+          - "go.opentelemetry.io/*"
   - package-ecosystem: "gitsubmodule"
     directory: "/"
     schedule:
