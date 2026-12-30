@@ -43,9 +43,7 @@ When you add an app, include it in `APPS` in the [release entry point](../area/a
 
 Trace sampling preserves warnings, errors, and explicit backup and restore messages. Look for `DuckDB backup verified` or `DuckDB snapshot restored` in stdout or OTLP logs. Check the `einblick` R2 bucket under `snapshots/v2/` for the snapshot and its matching `.sha256` marker.
 
-Einblick exports its own metrics every two minutes. Its one-hour Metrics view groups those readings into two-minute buckets. Request counters and duration histograms still include requests between exports.
-
-Einblick samples about 1% of new root traces and follows the sampling decision of an incoming parent.
+All five [Lean apps](../area/apps/lean/) export metrics every minute and sample about 10% of new root traces. They follow the sampling decision of an incoming parent. Request counters and duration histograms include requests between exports.
 
 Keep each service's `metrics_interval` in Einblick's `services` list in sync with that service's `telemetry.metrics.interval`. This sets the minimum bucket width for its Metrics charts.
 
@@ -53,7 +51,7 @@ Deploy or roll back the Einblick image and catalog together. Version 2.127.1 req
 
 Expect downtime when Einblick's single pod is replaced. If the apps update keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
 
-These [settings](agents/accepted-design/applications.md#einblick-telemetry-volume) apply only to Einblick's own telemetry. Existing records follow [Einblick's seven-day retention policy](agents/accepted-design/applications.md#einblick-telemetry-retention).
+After changing [sampling or export intervals](agents/accepted-design/applications.md#einblick-telemetry-volume), check storage growth over [Einblick's seven-day retention window](agents/accepted-design/applications.md#einblick-telemetry-retention).
 
 ### Einblick backup prefix
 
@@ -139,9 +137,11 @@ Abgleich reads the Pulumi and CircleCI results from GitHub and authenticates to 
 
 ### Einblick
 
-Before rollout, verify that edge access controls restrict both the log browser and the HTTP query API to authorized users. The browser has no application login. HTTP API queries require a bearer token and a policy grant for the requested method.
+Before rollout, verify HTTPS and edge access controls for the browser and HTTP query API. Deploy or roll back the v2.144.0 image and [configuration](../area/apps/lean/einblick.yaml) together. Browser investigations require a session and a matching policy grant. HTTP API queries still require a bearer token and a policy grant for the requested method.
 
 Apply the Cloudflare stack first. Verify the R2 bucket's expiration and lock against [cf.hjson](../area/cf/cf.hjson), then create the credentials with Object Read & Write access scoped to that bucket. See the [R2 guide](providers.md#-cloudflare-r2) for how rules take effect.
+
+After rollout, open [Einblick](https://einblick.lean-thoughts.com/) in a private window with JavaScript enabled. Sign in to reach Logs, check Metrics, Traces and Events, then sign out. Sessions expire after 30 minutes of inactivity or 8 hours total. Automatic refresh counts as activity. Restarting Einblick clears all sessions.
 
 See the [deployed YAML](../area/apps/lean/einblick.yaml) for the mounted file paths and [Einblick operations](https://github.com/alexfalkowski/einblick/blob/master/docs/operations.md) for backup and recovery.
 
@@ -157,6 +157,8 @@ The command creates two private files in `~/keys/einblick` and prints their path
 
 Generation runs offline. For each new user, add a `name` and `password_hash` under `transport.http.session.users` in [Einblick's configuration](../area/apps/lean/einblick.yaml). Use the unquoted path `file:/etc/secrets/einblick/<name>_hash`. Import only the hash into ESC.
 
+For the same browser access, copy the `user:afalkowski` rows under `transport.access.policy` and replace the subject with `user:<name>`. Include the exact home route `GET /{$}`, in-page searches, activity charts and sign-out. A missing grant returns HTTP 403 for that route.
+
 ```bash
 make -C area/apps secrets-set app=einblick key=afalkowski_hash file="$HOME/keys/einblick/afalkowski_hash"
 ```
@@ -167,7 +169,7 @@ On a fresh install, import the R2 keys and generate the [HTTP query tokens](#htt
 make -C area/apps secrets-sync app=einblick
 ```
 
-Einblick reads hashes at startup. Configuring credentials alone leaves browser access unchanged.
+Einblick reads hashes and grants at startup. Without `transport.http.session.store`, v2.144.0 returns HTTP 401 for investigations and has no sign-in page.
 
 #### HTTP query token
 

@@ -46,23 +46,31 @@ Each HTTP query method also requires a policy grant. The Casbin model and policy
 
 [Production configuration](../../../area/apps/lean/einblick.yaml) · [Token generation](../../application-deployment.md#http-query-token)
 
+## Einblick browser access
+
+Einblick requires sign-in for browser investigations. The existing `afalkowski` account uses a mounted password hash and explicit Casbin grants for the home redirect, investigations, fragments and sign-out. Service token grants remain separate.
+
+The single pod stores sessions in memory with `ttlcache`. Sessions expire after 30 minutes of inactivity or 8 hours total and end on restart. Revisit the store before adding replicas.
+
+[Browser access](https://github.com/alexfalkowski/einblick/blob/v2.144.0/docs/configuration.md#-browser-access) · [Local session credentials](../../application-deployment.md#local-session-credentials)
+
 ## Einblick HTTP rate limit
 
-Einblick allows one request per second per client IP on each of `GET /logs`, `GET /metrics`, and `GET /traces`. Each route has its own limit, which applies across all query strings.
+The public sign-in form and password submission each have an independent limit of one request per second per client IP. Loading `GET /sign-in` leaves the allowance for `POST /sign-in` available.
 
-Repeated full-page queries leave the shared allowance of five requests per second per IP available for PUT searches, activity charts, uncached assets, and other rate-limited HTTP requests.
+With sign-in required, investigation pages share the allowance of five requests per second per IP with in-page searches, activity charts, uncached assets and other rate-limited HTTP requests.
 
 Clients behind one public IP share these allowances. Revisit the limits if normal page loads receive HTTP 429 responses.
 
 The IP key relies on trusted forwarding headers from the ingress path. The gRPC limiter keeps a separate allowance per method.
 
-[Production configuration](../../../area/apps/lean/einblick.yaml) · [go-service per-path quotas](https://github.com/alexfalkowski/go-service/blob/v3.58.0/docs/limiter.md#per-path-quotas) · [Ingress configuration](../../../area/k8s/contour/values.yaml)
+[Production configuration](../../../area/apps/lean/einblick.yaml) · [go-service per-path quotas](https://github.com/alexfalkowski/go-service/blob/v4.8.0/docs/limiter.md#per-path-quotas) · [Ingress configuration](../../../area/k8s/contour/values.yaml)
 
 ## Einblick telemetry volume
 
 Einblick uses `info` so operators can see warnings, successful backups, and restores. Starting with [Einblick v2.128.0](https://github.com/alexfalkowski/einblick/blob/v2.128.0/docs/configuration.md#-self-telemetry), HTTP and gRPC request summaries include intake or query results. Einblick skips routine successes on unsampled traces to limit storage writes.
 
-Einblick exports its own metrics every two minutes and samples 1% of new root traces. It honors incoming parent sampling decisions so a sampled request can be traced across services.
+With browser investigations behind sign-in, Einblick uses the same settings as the other Lean apps. It exports metrics every minute, samples 10% of new root traces and honors incoming parent sampling decisions. Revisit these settings if Einblick's own telemetry puts pressure on storage again.
 
 The other Lean apps receive less traffic and keep their existing settings. In particular, Abgleich logs the commit SHA needed for [branch recovery](https://github.com/alexfalkowski/abgleich/blob/v2.17.0/docs/operations.md#-cleanup-recovery) at `info`.
 
