@@ -137,7 +137,7 @@ Abgleich reads the Pulumi and CircleCI results from GitHub and authenticates to 
 
 ### Einblick
 
-Before rollout, verify HTTPS and edge access controls for the browser and HTTP query API. Deploy or roll back the v2.144.0 image and [configuration](../area/apps/lean/einblick.yaml) together. Browser investigations require a session and a matching policy grant. HTTP API queries still require a bearer token and a policy grant for the requested method.
+Before rollout, verify HTTPS and edge access controls for the browser and HTTP query API. Deploy or roll back the v2.148.0 image and [configuration](../area/apps/lean/einblick.yaml) together. This release embeds the Casbin model and replaces route grants with [named permissions](#http-query-access). Upgrading from v2.147.0 requires no password changes, token rotation or Secret sync.
 
 Apply the Cloudflare stack first. Verify the R2 bucket's expiration and lock against [cf.hjson](../area/cf/cf.hjson), then create the credentials with Object Read & Write access scoped to that bucket. See the [R2 guide](providers.md#-cloudflare-r2) for how rules take effect.
 
@@ -157,7 +157,7 @@ The command creates two private files in `~/keys/einblick` and prints their path
 
 Generation runs offline. For each new user, add a `name` and `password_hash` under `transport.http.session.users` in [Einblick's configuration](../area/apps/lean/einblick.yaml). Use the unquoted path `file:/etc/secrets/einblick/<name>_hash`. Import only the hash into ESC.
 
-For the same browser access, copy the `user:afalkowski` rows under `transport.access.policy` and replace the subject with `user:<name>`. Include the exact home route `GET /{$}`, in-page searches, activity charts and sign-out. A missing grant returns HTTP 403 for that route.
+For the same browser access as `afalkowski`, add `g, user:<name>, role:viewer` under `transport.access.policy`. The role covers all four investigation pages, in-page searches, activity charts and sign-out. The home redirect also uses `site:logs`. A signed-in user without the required permission receives HTTP 403.
 
 ```bash
 make -C area/apps secrets-set app=einblick key=afalkowski_hash file="$HOME/keys/einblick/afalkowski_hash"
@@ -169,7 +169,7 @@ On a fresh install, import the R2 keys and generate the [HTTP query tokens](#htt
 make -C area/apps secrets-sync app=einblick
 ```
 
-Einblick reads hashes and grants at startup. Without `transport.http.session.store`, v2.144.0 returns HTTP 401 for investigations and has no sign-in page.
+Einblick reads hashes and grants at startup. Without `transport.http.session.store`, investigations return HTTP 401 and Einblick has no sign-in page.
 
 #### HTTP query token
 
@@ -186,13 +186,13 @@ Abgleich reads its token from Kubernetes. For InfraOps, set the diagnosis collec
 
 #### HTTP query access
 
-The Casbin model and policy live under `transport.access` in [Einblick's configuration](../area/apps/lean/einblick.yaml). The model matches the token subject, HTTP method and path, and action exactly. The policy grants Abgleich and the InfraOps diagnosis collector only `ListLogs`. A valid token without a matching grant receives HTTP 403.
+For v2.148.0, remove `transport.access.model` and replace each HTTP route and trailing `invoke` in [`transport.access.policy`](../area/apps/lean/einblick.yaml) with a named permission. Abgleich and the InfraOps diagnosis collector each have only `logs:read`. After rollout, verify that each bearer token can call `ListLogs` and receives HTTP 403 for `ListTraces`.
 
-The apps stack deploys both values through the ConfigMap. Einblick reads them at startup. If the deployment keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
+The apps stack deploys the policy through the ConfigMap. Einblick reads it at startup. If the deployment keeps the existing pod, [restart Einblick](#-restart-applications) with `(cd area/apps && ./release rollout-einblick)`.
 
-When migrating from mounted files, first deploy the inline model and policy without `transport.http.session`. Wait for the new pod to become ready before removing `access_model.conf` and `access_policy.csv` from `alexfalkowski/lean/einblick` in ESC. Then import the [session password hash](#local-session-credentials) and [sync Einblick](#sync-to-kubernetes) from the checkout that includes `transport.http.session`. Deploy that configuration after the sync succeeds so the hash is available at startup.
+If you still mount the model and policy from the Secret, first move them [inline](https://github.com/alexfalkowski/infraops/blob/d63156ca316c0ae1cf868d273eebe01e2ad681b3/area/apps/lean/einblick.yaml) on your existing release without adding `transport.http.session`. Wait for the new pod to become ready before removing `access_model.conf` and `access_policy.csv` from `alexfalkowski/lean/einblick` in ESC. Then import the [session password hash](#local-session-credentials) and [sync Einblick](#sync-to-kubernetes) from the checkout that includes `transport.http.session`. Deploy that configuration after the sync succeeds so the hash is available at startup.
 
-To give another client access, create its ESC environment and generate a token. Register the client name, subject `service:<name>` and mounted hash file in [Einblick's configuration](../area/apps/lean/einblick.yaml). Add a policy row for each method that subject needs.
+To give another client access, create its ESC environment and generate a token. Register the client name, subject `service:<name>` and mounted hash file in [Einblick's configuration](../area/apps/lean/einblick.yaml). For log queries alone, add `p, service:<name>, logs:read`. Each [read permission](https://github.com/alexfalkowski/einblick/blob/v2.148.0/docs/configuration.md#-query-api-authentication) covers all queries for that signal over HTTP and authenticated gRPC for the same subject.
 
 #### Deployment events
 
