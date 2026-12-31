@@ -75,33 +75,17 @@ telemetry:
       ratio: 0.1
 transport:
   access:
-    model: |
-      [request_definition]
-      r = sub, obj, act
-
-      [policy_definition]
-      p = sub, obj, act
-
-      [policy_effect]
-      e = some(where (p.eft == allow))
-
-      [matchers]
-      m = r.sub == p.sub && r.obj == p.obj && r.act == p.act
     policy: |
-      p, service:abgleich, http:POST /einblick.v1.Service/ListLogs, invoke
-      p, service:infraops, http:POST /einblick.v1.Service/ListLogs, invoke
-      p, user:afalkowski, http:GET /{$}, invoke
-      p, user:afalkowski, http:GET /logs, invoke
-      p, user:afalkowski, http:PUT /logs, invoke
-      p, user:afalkowski, http:GET /logs/activity, invoke
-      p, user:afalkowski, http:GET /metrics, invoke
-      p, user:afalkowski, http:PUT /metrics, invoke
-      p, user:afalkowski, http:GET /traces, invoke
-      p, user:afalkowski, http:PUT /traces, invoke
-      p, user:afalkowski, http:GET /traces/activity, invoke
-      p, user:afalkowski, http:GET /events, invoke
-      p, user:afalkowski, http:PUT /events, invoke
-      p, user:afalkowski, http:POST /sign-out, invoke
+      p, service:abgleich, logs:read
+      p, service:infraops, logs:read
+
+      p, role:viewer, site:logs
+      p, role:viewer, site:metrics
+      p, role:viewer, site:traces
+      p, role:viewer, site:events
+      p, role:viewer, site:sign-out
+
+      g, user:afalkowski, role:viewer
   http:
     session:
       users:

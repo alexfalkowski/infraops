@@ -42,17 +42,17 @@ Each client keeps its own opaque token. Production registers `abgleich` as `serv
 
 Einblick reads the SHA-256 hash from its mounted Secret at startup. The raw token stays out of Einblick's ConfigMap and Secret. Each new client needs a registry entry with the subject `service:<name>` and its own hash file.
 
-Each HTTP query method also requires a policy grant. The Casbin model and policy contain no credentials, so we keep them inline under `transport.access` in [Einblick's ConfigMap](../../../area/apps/lean/einblick.yaml). [Access changes](../../application-deployment.md#http-query-access) ship with the app configuration without a separate ESC sync.
+Einblick v2.148.0 embeds the Casbin model. We keep the policy inline under `transport.access.policy` in [Einblick's ConfigMap](../../../area/apps/lean/einblick.yaml) so [access changes](../../application-deployment.md#http-query-access) ship without a separate ESC sync. Both services have only `logs:read` for `ListLogs`.
 
 [Production configuration](../../../area/apps/lean/einblick.yaml) · [Token generation](../../application-deployment.md#http-query-token)
 
 ## Einblick browser access
 
-Einblick requires sign-in for browser investigations. The existing `afalkowski` account uses a mounted password hash and explicit Casbin grants for the home redirect, investigations, fragments and sign-out. Service token grants remain separate.
+Einblick requires sign-in for browser investigations. The existing `afalkowski` account uses a mounted password hash and the `role:viewer` permissions for the home redirect, investigations, fragments and sign-out. Service token grants remain separate.
 
 The single pod stores sessions in memory with `ttlcache`. Sessions expire after 30 minutes of inactivity or 8 hours total and end on restart. Revisit the store before adding replicas.
 
-[Browser access](https://github.com/alexfalkowski/einblick/blob/v2.144.0/docs/configuration.md#-browser-access) · [Local session credentials](../../application-deployment.md#local-session-credentials)
+[Browser access](https://github.com/alexfalkowski/einblick/blob/v2.148.0/docs/configuration.md#-browser-access) · [Local session credentials](../../application-deployment.md#local-session-credentials)
 
 ## Einblick HTTP rate limit
 
