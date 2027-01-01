@@ -43,11 +43,8 @@ func execute(stdin, stdout *os.File, values *flag.Values) error {
 			return err
 		}
 		return io.WriteOpaque(stdout, values.Out, bearer, hash)
-	case "bcrypt", "sha256", "sha512":
-		if err := io.CheckStream(stdin); err != nil {
-			return err
-		}
-		value, err = secrets.Hash(values.Kind, stdin)
+	case "htpasswd", "opaque-csv", "bcrypt", "sha256", "sha512":
+		value, err = processInput(stdin, values)
 	default:
 		value, err = secrets.GenerateRandom(values.Length, values.Encoding)
 	}
@@ -55,4 +52,21 @@ func execute(stdin, stdout *os.File, values *flag.Values) error {
 		return err
 	}
 	return io.Write(stdout, values.Out, value)
+}
+
+func processInput(stdin *os.File, values *flag.Values) ([]byte, error) {
+	if err := io.CheckStream(stdin); err != nil {
+		return nil, err
+	}
+	if values.Update {
+		registry, hash, err := io.ReadUpdate(stdin, values.Registry)
+		if err != nil {
+			return nil, err
+		}
+		return secrets.UpdateRegistry(values.Kind, registry, values.ID, hash, values.Rotate)
+	}
+	if values.Kind == "htpasswd" || values.Kind == "opaque-csv" {
+		return secrets.RegistryHash(values.Kind, stdin, values.ID)
+	}
+	return secrets.Hash(values.Kind, stdin)
 }

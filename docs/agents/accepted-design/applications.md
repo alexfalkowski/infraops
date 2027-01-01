@@ -20,7 +20,7 @@ Environment variable values of the form `secret:<secretName>/<key>` become Kuber
 
 We store Lean credentials in Pulumi ESC under `alexfalkowski/lean/<app>`. Operators sync them from their workstations when credentials change. The apps stack references the existing Kubernetes Secrets.
 
-A single operator runs credential generation commands sequentially. The commands check existing ESC values and write new ones in separate steps without a lock.
+A single operator runs credential generation commands sequentially. The operator maintains `users.htpasswd` and `http-tokens.csv` in `~/keys/einblick` and imports the complete files into ESC after changes. Each registry replaces individual hash files so generation and sync use the same formats as Einblick. The webhook generator checks and writes ESC directly.
 
 ESC is authoritative for mounted keys. Sync uses server-side apply with [`--force-conflicts`](https://kubernetes.io/docs/reference/using-api/server-side-apply/#conflicts) so keys created by the old `kubectl replace` helpers can rotate without a separate ownership transfer.
 
@@ -40,7 +40,7 @@ The `medium` profile requests `250m` CPU with a `500m` limit. The `large` profil
 
 Each client keeps its own opaque token. Production registers `abgleich` as `service:abgleich` and `infraops` as `service:infraops`.
 
-Einblick reads the SHA-256 hash from its mounted Secret at startup. The raw token stays out of Einblick's ConfigMap and Secret. Each new client needs a registry entry with the subject `service:<name>` and its own hash file.
+Einblick v2.149.0 reads `http-tokens.csv` from its mounted Secret at startup. ESC stores the complete CSV. Each client has one row with its ID, `service:<name>` subject, SHA-256 digest and optional UTC expiry. The raw token stays out of Einblick's ConfigMap and Secret. Run generation sequentially across all clients because they share one registry.
 
 Einblick v2.148.0 embeds the Casbin model. We keep the policy inline under `transport.access.policy` in [Einblick's ConfigMap](../../../area/apps/lean/einblick.yaml) so [access changes](../../application-deployment.md#http-query-access) ship without a separate ESC sync. Both services have only `logs:read` for `ListLogs`.
 
@@ -48,11 +48,11 @@ Einblick v2.148.0 embeds the Casbin model. We keep the policy inline under `tran
 
 ## Einblick browser access
 
-Einblick requires sign-in for browser investigations. The existing `afalkowski` account uses a mounted password hash and the `role:viewer` permissions for the home redirect, investigations, fragments and sign-out. Service token grants remain separate.
+Einblick requires sign-in for browser investigations. The existing `afalkowski` account uses a bcrypt hash in the mounted `users.htpasswd` file and the `role:viewer` permissions for the home redirect, investigations, fragments and sign-out. Service token grants remain separate.
 
 The single pod stores sessions in memory with `ttlcache`. Sessions expire after 30 minutes of inactivity or 8 hours total and end on restart. Revisit the store before adding replicas.
 
-[Browser access](https://github.com/alexfalkowski/einblick/blob/v2.148.0/docs/configuration.md#-browser-access) · [Local session credentials](../../application-deployment.md#local-session-credentials)
+[Browser access](https://github.com/alexfalkowski/einblick/blob/v2.149.0/docs/configuration.md#-browser-access) · [Local session credentials](../../application-deployment.md#local-session-credentials)
 
 ## Einblick HTTP rate limit
 

@@ -1,2 +1,2 @@
-// Package secrets generates service credentials and hashes for the offline secrets command.
+// Package secrets generates credentials and manages registries for the offline secrets command.
 package secrets

@@ -37,13 +37,11 @@ secrets-sync:
 generate-einblick-hook:
 	@./secrets generate-hook
 
-generate-einblick-secret: generate-einblick-hook
-
-# Generate a client's Einblick API token and hash in Pulumi ESC.
+# Generate a local API token and update http-tokens.csv for name=<client>.
 generate-einblick-token:
 	@./secrets generate-token "$$name"
 
-# Generate a local Einblick password and bcrypt hash for name=<username>.
+# Generate a local password and update users.htpasswd for name=<username>.
 generate-einblick-user:
 	@./secrets generate-user "$$name"
 
