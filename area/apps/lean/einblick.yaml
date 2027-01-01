@@ -89,21 +89,17 @@ transport:
   http:
     session:
       users:
-        - name: afalkowski
-          password_hash: file:/etc/secrets/einblick/afalkowski_hash
+        kind: htpasswd
+        source: file:/etc/secrets/einblick/users.htpasswd
       idle_timeout: 30m
       lifetime: 8h
       store:
         kind: ttlcache
     token:
       opaque:
-        tokens:
-          - id: abgleich
-            subject: service:abgleich
-            hash: file:/etc/secrets/einblick/abgleich-hash
-          - id: infraops
-            subject: service:infraops
-            hash: file:/etc/secrets/einblick/infraops-hash
+        registry:
+          kind: csv
+          source: file:/etc/secrets/einblick/http-tokens.csv
     limiter:
       kind: ip
       tokens: 5

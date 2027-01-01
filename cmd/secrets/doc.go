@@ -1,2 +1,2 @@
-// Command secrets generates service credentials and hashes offline.
+// Command secrets generates credentials and manages offline credential registries.
 package main

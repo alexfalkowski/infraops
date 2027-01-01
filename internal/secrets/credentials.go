@@ -15,6 +15,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+var opaqueName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]*$`)
+
 // GenerateRandom encodes length random bytes as hex, base64 or unpadded base64url.
 // For alphanumeric text, length specifies the number of characters.
 func GenerateRandom(length int, encoding string) ([]byte, error) {
@@ -50,8 +52,7 @@ func GenerateRandom(length int, encoding string) ([]byte, error) {
 
 // GenerateOpaque returns the client bearer and the server's SHA-256 digest of it.
 func GenerateOpaque(service, id string) (bearer, hash string, err error) {
-	name := regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]*$`)
-	if !name.MatchString(service) || !name.MatchString(id) {
+	if !opaqueName.MatchString(service) || !opaqueName.MatchString(id) {
 		return "", "", errors.New("service and id must start with a letter or digit and contain only letters, digits, dots or hyphens")
 	}
 

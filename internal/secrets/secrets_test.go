@@ -1,6 +1,7 @@
 package secrets_test
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -60,5 +61,78 @@ func TestGeneratePairFollowsSymlinkBeforeParentDirectory(t *testing.T) {
 	for _, name := range []string{"ed25519_public", "ed25519_private"} {
 		require.FileExists(t, filepath.Join(keys, name))
 		require.NoFileExists(t, filepath.Join(root, name))
+	}
+}
+
+func TestHTPasswdRegistry(t *testing.T) {
+	first, err := secrets.Hash("bcrypt", strings.NewReader("first"))
+	require.NoError(t, err)
+	second, err := secrets.Hash("bcrypt", strings.NewReader("second"))
+	require.NoError(t, err)
+
+	users, err := secrets.UpdateRegistry("htpasswd", strings.NewReader(""), "alice", string(first), false)
+	require.NoError(t, err)
+	require.Equal(t, "alice:"+string(first)+"\n", string(users))
+	users, err = secrets.UpdateRegistry("htpasswd", bytes.NewReader(users), "bob_2", string(first), false)
+	require.NoError(t, err)
+	_, err = secrets.UpdateRegistry("htpasswd", bytes.NewReader(users), "alice", string(second), false)
+	require.Error(t, err)
+
+	updated, err := secrets.UpdateRegistry("htpasswd", bytes.NewReader(users), "alice", string(second), true)
+	require.NoError(t, err)
+	require.Equal(t, "alice:"+string(second)+"\nbob_2:"+string(first)+"\n", string(updated))
+	got, err := secrets.RegistryHash("htpasswd", bytes.NewReader(updated), "alice")
+	require.NoError(t, err)
+	require.Equal(t, second, got)
+
+	for _, invalid := range []string{
+		"alice:plaintext",
+		"missing-colon",
+		string(users) + string(users),
+		"alice:" + strings.Replace(string(first), "$10$", "$09$", 1),
+	} {
+		_, err := secrets.RegistryHash("htpasswd", strings.NewReader(invalid), "alice")
+		require.Error(t, err)
+	}
+	_, err = secrets.UpdateRegistry("htpasswd", bytes.NewReader(users), "bad\nname", string(first), false)
+	require.Error(t, err)
+}
+
+func TestOpaqueRegistry(t *testing.T) {
+	first := strings.Repeat("A", 64)
+	second := strings.Repeat("b", 64)
+	header := "id,subject,hash,expires_at\n"
+	registry, err := secrets.UpdateRegistry("opaque-csv", strings.NewReader(""), "abgleich", first, false)
+	require.NoError(t, err)
+	require.Equal(t, header+"abgleich,service:abgleich,"+first+",\n", string(registry))
+	got, err := secrets.RegistryHash("opaque-csv", bytes.NewReader(registry), "abgleich")
+	require.NoError(t, err)
+	require.Equal(t, strings.ToLower(first), string(got))
+
+	expiry := "2030-01-01T00:00:00Z"
+	current := string(registry) + "infraops,service:infraops," + first + "," + expiry + "\n"
+	_, err = secrets.UpdateRegistry("opaque-csv", strings.NewReader(current), "infraops", second, false)
+	require.Error(t, err)
+	updated, err := secrets.UpdateRegistry("opaque-csv", strings.NewReader(current), "infraops", second, true)
+	require.NoError(t, err)
+	require.Equal(t, string(registry)+"infraops,service:infraops,"+second+","+expiry+"\n", string(updated))
+}
+
+func TestInvalidOpaqueRegistry(t *testing.T) {
+	header := "id,subject,hash,expires_at\n"
+	row := "abgleich,service:abgleich," + strings.Repeat("a", 64) + ",\n"
+	for name, input := range map[string]string{
+		"missing client": header,
+		"missing header": row,
+		"duplicate":      header + row + row,
+		"wrong subject":  header + strings.Replace(row, "service:abgleich", "service:infraops", 1),
+		"wrong columns":  header + row + "another,service:another,hash\n",
+		"invalid digest": header + row + "another,service:another," + strings.Repeat("x", 64) + ",\n",
+		"invalid expiry": header + strings.TrimSpace(row) + "2030-01-01",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := secrets.RegistryHash("opaque-csv", strings.NewReader(input), "abgleich")
+			require.Error(t, err)
+		})
 	}
 }

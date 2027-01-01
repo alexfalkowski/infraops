@@ -46,10 +46,11 @@ Keep the destination directory private and outside Git. If either file exists, c
 ./secrets -h
 mkdir -p -m 700 "$HOME/keys"
 ./secrets generate password -out "$HOME/keys/alice-password"
-./secrets hash bcrypt -out "$HOME/keys/alice-password-hash" < "$HOME/keys/alice-password"
+./secrets hash bcrypt < "$HOME/keys/alice-password" |
+  ./secrets update htpasswd -id alice -out "$HOME/keys/users.htpasswd"
 ```
 
-Store the password in a password manager and remove the temporary plaintext file after transfer. Give the service only the hash through its `password_hash` source. Restart instances that load credentials at startup. To provision an existing password, supply its exact bytes through a pipe or protected file. A trailing newline becomes part of the password.
+Store the password in a password manager and remove the temporary plaintext file after transfer. Give the service only `users.htpasswd`. Restart instances that load credentials at startup. To provision an existing password, supply its exact bytes through a pipe or protected file. A trailing newline becomes part of the password.
 
 The area Make targets for [Einblick credentials](application-deployment.md#einblick) and [ingress TLS](cluster-add-ons.md#-ingress-and-tls) use the existing `./secrets` binary. Run `make build-secrets` again after changes to the CLI or its dependencies.
 
@@ -65,6 +66,11 @@ The area Make targets for [Einblick credentials](application-deployment.md#einbl
 | `generate tls -dns example.org -out DIR` | A self-signed server certificate and RSA key in `tls.crt` and `tls.key`. |
 | `hash bcrypt` | A cost-10 bcrypt hash of 1 to 72 input bytes. |
 | `hash sha256`, `hash sha512` | Lowercase hexadecimal digest of the exact input bytes. |
+| `update htpasswd -id alice` | A complete htpasswd file with a bcrypt hash of cost 10 or higher for each account. |
+| `update opaque-csv -id reports` | CSV with header `id,subject,hash,expires_at`. New clients use `service:<id>`, a SHA-256 hex digest and no expiry. |
+| `check htpasswd -id alice`, `check opaque-csv -id reports` | Validate every row and return the selected hash. A missing ID or duplicate entry fails the check. |
+
+Both update commands read the exact hash from stdin without a trailing newline. Pass `-registry FILE` to retain existing entries and write the result to a new path. Omit `-registry` only for a new list. Use `-rotate` to replace an existing entry. Updates retain other entries and preserve any RFC 3339 UTC expiry ending in `Z`. Both check commands read the registry directly from stdin. Keep hashes out of command arguments and terminal output.
 
 Use `-out` for a new file or pipe the result directly to a trusted consumer. Single values have no trailing newline. Service names and client IDs must start with a letter or digit and contain only ASCII letters, digits, dots or hyphens. Key pairs require an existing directory. The CLI creates files with mode `0600` and refuses to overwrite them. Shell redirection with `>` bypasses those file protections. The CLI rejects terminal input and output, reports errors on stderr and exits nonzero on failure.
 

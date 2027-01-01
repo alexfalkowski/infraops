@@ -1,8 +1,10 @@
 package io
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 
 	"github.com/alexfalkowski/infraops/v2/internal/secrets"
@@ -18,6 +20,26 @@ func CheckStream(file *os.File) error {
 		return errors.New("refusing terminal input or output, use a pipe or file")
 	}
 	return nil
+}
+
+// ReadUpdate reads a hash verbatim and loads the current registry when supplied.
+func ReadUpdate(stdin *os.File, path string) (*bytes.Reader, string, error) {
+	// Read one extra byte so an oversized input cannot become a valid SHA-256 digest.
+	hash, err := io.ReadAll(io.LimitReader(stdin, 65))
+	if err != nil {
+		return nil, "", err
+	}
+	var registry []byte
+	if path != "" {
+		registry, err = os.ReadFile(path)
+		if err != nil {
+			return nil, "", err
+		}
+		if len(registry) == 0 {
+			return nil, "", errors.New("existing registry is empty")
+		}
+	}
+	return bytes.NewReader(registry), string(hash), nil
 }
 
 // WriteOpaque sends the client bearer and server digest together as JSON.
