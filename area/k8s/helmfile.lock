@@ -1,0 +1,13 @@
+version: v1.10.0
+dependencies:
+  - name: circleci-release-agent
+    repository: https://circleci-public.github.io/cci-k8s-release-agent
+    version: 1.8.2
+  - name: contour
+    repository: https://projectcontour.github.io/helm-charts/
+    version: 0.10.0
+  - name: metrics-server
+    repository: https://kubernetes-sigs.github.io/metrics-server/
+    version: 3.14.0
+digest: sha256:f771a9746a98ec3a0c0c6f1716b87fcb2d9002044fcb88155af13b061838ead9
+generated: "2027-01-02T14:55:29.99232+01:00"
