@@ -70,9 +70,6 @@ telemetry:
     endpoint: localhost:9090
     headers:
       trace-origin: env:SERVICE_NAME
-    sampler:
-      kind: ratio
-      ratio: 0.1
 transport:
   access:
     policy: file:/etc/secrets/einblick/access_policy.csv

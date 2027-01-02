@@ -43,7 +43,9 @@ When you add an app, include it in `APPS` in the [release entry point](../area/a
 
 Trace sampling preserves warnings, errors, and explicit backup and restore messages. Look for `DuckDB backup verified` or `DuckDB snapshot restored` in stdout or OTLP logs. Check the `einblick` R2 bucket under `snapshots/v2/` for the snapshot and its matching `.sha256` marker.
 
-All five [Lean apps](../area/apps/lean/) export metrics every minute and sample about 10% of new root traces. They follow the sampling decision of an incoming parent. Request counters and duration histograms include requests between exports.
+Web, Bezeichner and Standort sample about 50% of new root traces across each app. Abgleich and Einblick omit `telemetry.tracer.sampler`, so the OpenTelemetry SDK samples every new root trace by default. All five [Lean apps](../area/apps/lean/) follow incoming parent sampling decisions.
+
+All five apps export metrics every minute. Request counters and duration histograms include requests between exports regardless of trace sampling.
 
 Keep each service's `metrics_interval` in Einblick's `services` list in sync with that service's `telemetry.metrics.interval`. This sets the minimum bucket width for its Metrics charts.
 

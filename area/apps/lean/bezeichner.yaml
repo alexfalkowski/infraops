@@ -37,7 +37,7 @@ telemetry:
     endpoint: einblick.lean.svc.cluster.local:9090
     sampler:
       kind: ratio
-      ratio: 0.1
+      ratio: 0.5
 transport:
   http:
     limiter:

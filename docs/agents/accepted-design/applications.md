@@ -70,9 +70,11 @@ The IP key relies on trusted forwarding headers from the ingress path. The gRPC 
 
 Einblick uses `info` so operators can see warnings, successful backups, and restores. Starting with [Einblick v2.128.0](https://github.com/alexfalkowski/einblick/blob/v2.128.0/docs/configuration.md#-self-telemetry), HTTP and gRPC request summaries include intake or query results. Einblick skips routine successes on unsampled traces to limit storage writes.
 
-With browser investigations behind sign-in, Einblick uses the same settings as the other Lean apps. It exports metrics every minute, samples 10% of new root traces and honors incoming parent sampling decisions. Revisit these settings if Einblick's own telemetry puts pressure on storage again.
+Web, Bezeichner and Standort sample 50% of new root traces to limit writes from public traffic and [deployment load checks](../../../area/apps/lib/release/load.sh). The [go-service sampler](https://github.com/alexfalkowski/go-service/blob/v4.14.0/docs/telemetry.md#tracing) applies to the whole app, including requests on other routes.
 
-The other Lean apps receive less traffic and keep their existing settings. In particular, Abgleich logs the commit SHA needed for [branch recovery](https://github.com/alexfalkowski/abgleich/blob/v2.17.0/docs/operations.md#-cleanup-recovery) at `info`.
+Abgleich and Einblick use the OpenTelemetry SDK default to sample every new root trace. This captures each [Abgleich background run](https://github.com/alexfalkowski/abgleich/blob/v2.40.0/docs/configuration.md#-trace-sampling) and increases the volume of Einblick's routine success logs. Revisit sampling if storage growth puts the seven-day retention window at risk. Abgleich keeps `info` logging for the commit SHA needed for [branch recovery](https://github.com/alexfalkowski/abgleich/blob/v2.17.0/docs/operations.md#-cleanup-recovery).
+
+All five apps honor incoming parent sampling decisions and export metrics every minute.
 
 [Production configuration](../../../area/apps/lean/einblick.yaml) · [Deployment guide](../../application-deployment.md#telemetry-volume)
 
