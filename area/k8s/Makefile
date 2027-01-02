@@ -50,11 +50,11 @@ create-ingress-cert:
 
 # Install Contour and Envoy.
 install-contour:
-	@helm upgrade --install contour-release contour/contour --namespace contour --create-namespace --version 0.9.0 -f contour/values.yaml --wait --timeout 5m
+	@helm upgrade --install contour-release contour/contour --namespace contour --create-namespace --version 0.10.0 -f contour/values.yaml --wait --timeout 5m
 
 # Render the pinned Contour chart without changing the cluster.
 render-contour:
-	@helm template contour-release contour/contour --namespace contour --version 0.9.0 -f contour/values.yaml
+	@helm template contour-release contour/contour --namespace contour --version 0.10.0 -f contour/values.yaml
 
 # Show Envoy's public load-balancer address for Cloudflare DNS.
 contour-address:
