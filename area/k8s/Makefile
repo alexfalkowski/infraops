@@ -1,10 +1,19 @@
 include ../../bin/build/make/help.mak
 
 override export keys_dir := $(value keys_dir)
+override export namespace := $(value namespace)
 
 # Save kubeconfig.
 save-config:
 	@doctl kubernetes cluster kubeconfig save lean-thoughts
+
+# Create a namespace with namespace=<name>.
+create-namespace:
+	@./namespace create "$$namespace"
+
+# Delete the namespace specified by namespace=<name>, including all its resources.
+delete-namespace:
+	@./namespace delete "$$namespace"
 
 # Delete add-on namespaces.
 delete:

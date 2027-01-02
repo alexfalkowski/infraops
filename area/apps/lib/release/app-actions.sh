@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run Kubernetes operations and dispatch per-app release actions.
+# Dispatch release actions for supported apps.
 
 # Reports whether an app has release helper commands.
 is_app() {
@@ -29,7 +29,6 @@ is_action() {
 run_app_action() {
   local action
   local app
-  local manifest_dir
 
   action="$1"
   app="$2"
@@ -55,19 +54,11 @@ run_app_action() {
   fi
 
   case "$action" in
-    kube-score)
-      "$SCRIPT_DIR/kube-score" lean "$app"
+    kube-score | images | rollout)
+      "$K8S_DIR/$action" lean "$app"
       ;;
     kubescape)
-      (
-        manifest_dir="$(mktemp -d)"
-        trap 'rm -rf -- "$manifest_dir"' EXIT
-        "$SCRIPT_DIR/manifests" lean "$app" > "$manifest_dir/manifests.yaml"
-        "$SCRIPT_DIR/kubescape" "$manifest_dir/manifests.yaml"
-      )
-      ;;
-    images)
-      scan_app_images "$app"
+      "$K8S_DIR/kubescape" "$SCRIPT_DIR/lib/kubescape" lean "$app"
       ;;
     *)
       "${action}_${app}"
@@ -91,50 +82,11 @@ run_all_apps() {
   done
 }
 
-# Scans all apps in the namespace with kubescape.
-kubescape_all() {
+# Run a namespace-wide lint check for shared changes or an explicit all-app scan.
+run_namespace_lint() {
   if [[ "${APPS_RELEASE_DRY_RUN:-}" == "true" ]]; then
-    printf 'make -C %s kubescape-lean\n' "$APP_MAKE_DIR"
+    printf 'make -C %s %s-lean\n' "$APP_MAKE_DIR" "$1"
   else
-    make -C "$REPO_ROOT/$APP_MAKE_DIR" kubescape-lean
+    make -C "$REPO_ROOT/$APP_MAKE_DIR" "${1}-lean"
   fi
-}
-
-# Image scans are explicit operator actions, separate from deployment lint.
-scan_app_images() {
-  local app
-  local image
-  local images
-
-  app="$1"
-  images="$(kubectl get deployment "$app" --namespace lean --output json \
-    | jq -er '[.spec.template.spec | (.containers[]?, .initContainers[]?) | .image] | unique | .[]')"
-  while IFS= read -r image; do
-    kubescape scan image "$image"
-  done <<< "$images"
-}
-
-# Restart Abgleich in the lean namespace.
-rollout_abgleich() {
-  kubectl rollout restart deployment/abgleich -n lean
-}
-
-# Restart Einblick in the lean namespace.
-rollout_einblick() {
-  kubectl rollout restart deployment/einblick -n lean
-}
-
-# Rolls out standort.
-rollout_standort() {
-  kubectl rollout restart deployment/standort -n lean
-}
-
-# Rolls out bezeichner.
-rollout_bezeichner() {
-  kubectl rollout restart deployment/bezeichner -n lean
-}
-
-# Rolls out web.
-rollout_web() {
-  kubectl rollout restart deployment/web -n lean
 }

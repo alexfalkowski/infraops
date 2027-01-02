@@ -13,7 +13,7 @@ make -C area/k8s save-config
 kubectl config current-context
 ```
 
-The CircleCI chart creates a Role and RoleBinding in `lean`. If the namespace is missing, create it with `make -C area/apps setup` before installing the add-ons.
+The CircleCI chart creates a Role and RoleBinding in `lean`. If the namespace is missing, create it with `make -C area/apps create-lean` before installing the add-ons.
 
 ```bash
 make -C area/k8s setup
@@ -27,7 +27,7 @@ Set Contour, Envoy, and shutdown manager resource budgets in the [Contour values
 Update the release agent's resources in the [CircleCI values](../area/k8s/circleci/values.yaml) and apply them with `make -C area/k8s install-circleci`.
 
 > [!CAUTION]
-> `make -C area/k8s delete` deletes the `contour`, `circleci`, and `metrics-server` namespaces.
+> `make -C area/k8s delete` deletes the `contour`, `circleci`, and `metrics-server` namespaces. The separate `make -C area/apps delete-lean` command deletes the application namespace, including its Secrets and persistent volume claims. See [application storage](application-storage.md#-change-or-migrate-a-claim) before removing it.
 
 ## 🔒 Ingress and TLS
 

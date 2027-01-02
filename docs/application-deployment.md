@@ -7,17 +7,17 @@
 Install `doctl`, `kubectl`, and the Pulumi CLI. For a new cluster, save the kubeconfig if needed and check the current context before you create the `lean` namespace. You only need to create it once.
 
 ```bash
-make -C area/apps save-config
+make -C area/k8s save-config
 kubectl config current-context
-make -C area/apps setup
+make -C area/apps create-lean
 ```
 
-Once `lean` exists, [install the cluster add-ons](cluster-add-ons.md). For public Ingresses, [set up ingress TLS](cluster-add-ons.md#-ingress-and-tls) before you deploy the apps.
+You can also use `make -C area/apps setup` to create `lean`. Once it exists, [install the cluster add-ons](cluster-add-ons.md). For public Ingresses, [set up ingress TLS](cluster-add-ons.md#-ingress-and-tls) before you deploy the apps.
 
 Preview and apply Cloudflare DNS changes before deploying an app with a new public hostname. Contour's load balancer allows Cloudflare CIDRs, so use a proxied record for this ingress.
 
 > [!CAUTION]
-> `make -C area/apps delete` deletes the entire `lean` namespace, including its Secrets and persistent volume claims. See [application storage](application-storage.md#-change-or-migrate-a-claim) for the effects on retained disks.
+> Both `make -C area/apps delete-lean` and `make -C area/apps delete` delete the entire `lean` namespace, including its Secrets and persistent volume claims. See [application storage](application-storage.md#-change-or-migrate-a-claim) for the effects on retained disks.
 
 ## ⚙️ Deployment configuration
 
@@ -35,7 +35,7 @@ NetworkPolicies restrict ingress to each application's configured ports and allo
 
 Application release pipelines update image versions in `apps.hjson`. The release helper currently supports the `lean` namespace. See the [release handoff](agents/accepted-design/deployment.md#application-release-handoff) for details about the shared release image.
 
-When you add an app, include it in `APPS` in the [release entry point](../area/apps/release) and in `is_app` in [app-actions.sh](../area/apps/lib/release/app-actions.sh). Update the [release libraries](../area/apps/lib/release/) to handle verification and rollouts, and specify whether the app supports load checks.
+When you add an app, include it in `APPS` in the [release entry point](../area/apps/release) and in `is_app` in [app-actions.sh](../area/apps/lib/release/app-actions.sh). Update the [release libraries](../area/apps/lib/release/) to handle verification and specify whether the app supports load checks. The [rollout script](../area/k8s/rollout) restarts the Deployment with the app’s name.
 
 ### Telemetry volume
 
@@ -307,13 +307,13 @@ make -C area/apps load-all
 make -C area/apps lint-all
 ```
 
-`lint-all` checks live manifests throughout the namespace. The [kube-score wrapper](../area/apps/kube-score) leaves replica count and pod placement to operators. The [Kubescape wrapper](../area/apps/kubescape) uses the `allcontrols` framework and reports resource-level findings.
+`lint-all` checks live manifests throughout the namespace. The [kube-score wrapper](../area/k8s/kube-score) leaves replica count and pod placement to operators. The [Kubescape wrapper](../area/k8s/kubescape) uses the `allcontrols` framework and reports resource-level findings.
 
 The checked-in [control settings](../area/apps/lib/kubescape/controls.json) and [exceptions](../area/apps/lib/kubescape/exceptions.json) define registry and digest rules and namespace exceptions for SELinux and image signing. Cluster and operator controls excluded by the wrapper still require separate review.
 
 When you refresh the defaults with `kubescape download controls-inputs`, preserve `imageRepositoryAllowList` and `imageDigestExemptRepositories` because `--controls-config` replaces defaults.
 
-Live manifest checks don't scan images or hosts. Use `(cd area/apps && ./release images)` for changed images, or `(cd area/apps && ./release images-all)` for all supported apps.
+Live [manifest checks](../area/k8s/manifests) skip images and hosts. The [image scanner](../area/k8s/images) checks each distinct image from the selected Deployment, including init containers. Use `(cd area/apps && ./release images)` for changed images, or `(cd area/apps && ./release images-all)` for all supported apps.
 
 ## 🔄 Restart applications
 

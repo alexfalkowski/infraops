@@ -1,7 +1,8 @@
-include ../../bin/build/make/help.mak
+BIN_ROOT ?= $(abspath ../../bin)
+include $(BIN_ROOT)/build/make/help.mak
 include lean.mk
 
-.PHONY: kube-score kubescape events
+.PHONY: events
 
 # Score apps changed by the last successful update.
 kube-score:
@@ -27,12 +28,12 @@ lint-all: kube-score-all kubescape-all
 
 # Save kubeconfig.
 save-config:
-	@doctl kubernetes cluster kubeconfig save lean-thoughts
+	@$(MAKE) -C ../k8s save-config
 
-# Setup all apps.
+# Create the Lean application namespace.
 setup: setup-lean
 
-# Delete all apps.
+# Delete the Lean namespace, including its Secrets and persistent volume claims.
 delete: delete-lean
 
 # Rollout all apps.

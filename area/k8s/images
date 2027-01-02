@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+# Scan each distinct container and init container image from a live Deployment.
+if (($# != 2)) || [[ -z "$1" || -z "$2" ]]; then
+  printf 'Usage: %s <namespace> <deployment>\n' "$0" >&2
+  exit 2
+fi
+
+images="$(kubectl get deployment "$2" --namespace "$1" --output json \
+  | jq -er '[.spec.template.spec | (.containers[]?, .initContainers[]?) | .image] | unique | .[]')"
+while IFS= read -r image; do
+  kubescape scan image "$image"
+done <<< "$images"

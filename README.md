@@ -21,7 +21,7 @@ For application features, runtime settings, and usage, see each application's ow
 | `cf` | Cloudflare zones, DNS, and R2 buckets | [cf.hjson](area/cf/cf.hjson) |
 | `do` | DigitalOcean VPC and Kubernetes cluster | [do.hjson](area/do/do.hjson) |
 | `gh` | GitHub repositories, settings, and branch protection | [gh.hjson](area/gh/gh.hjson) |
-| `k8s` | Cluster add-ons installed manually with Helm and kubectl | [Makefile](area/k8s/Makefile) |
+| `k8s` | Cluster access, namespaces, deployment operations and manual add-ons | [Makefile](area/k8s/Makefile) |
 
 The [protobuf schema](api/infraops/v2/service.proto) defines the Pulumi areas'
 HJSON fields and deployment defaults.
