@@ -39,6 +39,15 @@ make dep
 make help
 ```
 
+If you have Pulumi ESC access, [pull the Lean secrets](docs/application-deployment.md#pull-secrets-into-this-checkout) into this checkout's Git-ignored `keys/` directory with the Pulumi CLI and `jq`.
+
+Use a separate worktree for revisions that predate `keys/.gitignore`. Switching this checkout to one of those revisions leaves the plaintext files exposed to `git add -A`.
+
+```bash
+make pulumi-login
+make -C area/apps secrets-pull
+```
+
 ## 🚀 Preview a change
 
 Install the Pulumi CLI and set up [access for the area](docs/providers.md#-pulumi-access).

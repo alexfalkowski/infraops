@@ -1,6 +1,7 @@
 override export app := $(value app)
 override export key := $(value key)
 override export file := $(value file)
+override export overwrite := $(value overwrite)
 override export rotate := $(value rotate)
 override export keys_dir := $(value keys_dir)
 override export name := $(value name)
@@ -29,7 +30,11 @@ secrets-init:
 secrets-set:
 	@./secrets set "$$app" "$$key" "$$file"
 
-# Sync all mounted Lean Secrets from Pulumi ESC, or select one with app=<name>.
+# Pull Lean ESC secrets into keys/ or select one environment with app=<name>.
+secrets-pull:
+	@./secrets pull "$$app"
+
+# Sync mounted Lean Secrets from Pulumi ESC to Kubernetes, optionally for app=<name>.
 secrets-sync:
 	@./secrets sync "$$app"
 

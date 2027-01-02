@@ -20,7 +20,9 @@ Environment variable values of the form `secret:<secretName>/<key>` become Kuber
 
 We store Lean credentials and the Einblick access policy in Pulumi ESC under `alexfalkowski/lean/<app>`. Operators sync them from their workstations when credentials or grants change. The apps stack references the existing Kubernetes Secrets.
 
-A single operator runs credential generation commands sequentially. The operator maintains `users.htpasswd`, `http-tokens.csv` and `access_policy.csv` in `~/keys/einblick` and imports the complete files into ESC after changes. Each registry replaces individual hash files so generation and sync use the same formats as Einblick. The webhook generator checks and writes ESC directly.
+Authorized operators [pull ESC secrets](../../application-deployment.md#pull-secrets-into-this-checkout) into the checkout's Git-ignored `keys/<app>/<key>` files. This gives each clone a local copy without checking credentials into Git. Pulling is separate from publishing values to ESC and syncing mounted keys to Kubernetes.
+
+A single operator runs credential generation commands sequentially. The operator maintains `users.htpasswd`, `http-tokens.csv` and `access_policy.csv` in `keys/einblick` and imports the complete files into ESC after changes. Each registry replaces individual hash files so generation and sync use the same formats as Einblick. The webhook generator checks and writes ESC directly.
 
 ESC is authoritative for mounted keys. Sync uses server-side apply with [`--force-conflicts`](https://kubernetes.io/docs/reference/using-api/server-side-apply/#conflicts) so keys created by the old `kubectl replace` helpers can rotate without a separate ownership transfer.
 

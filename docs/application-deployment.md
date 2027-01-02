@@ -65,7 +65,7 @@ Before restarting, check that both prefixes still have the same latest verified 
 
 Pulumi ESC stores app credentials and Einblick's access policy under `alexfalkowski/lean`. Sync them from your workstation before the first deployment and whenever you change credentials or permissions. CircleCI doesn't run the sync.
 
-Follow the [bootstrap instructions](../README.md#-bootstrap) and install `jq` and a Pulumi CLI that supports `pulumi env set --file` and `--string`. Before generating or syncing credentials, build the [offline secrets CLI](configuration.md#-offline-secrets) and log in to Pulumi from the repository root.
+Follow the [bootstrap instructions](../README.md#-bootstrap) and install `jq` and a Pulumi CLI that supports `pulumi env set --file` and `--string`. To download existing credentials, [pull them into this checkout](#pull-secrets-into-this-checkout). For generation or Kubernetes sync, build the [offline secrets CLI](configuration.md#-offline-secrets) and log in to Pulumi from the repository root.
 
 ```bash
 make build-secrets
@@ -74,6 +74,30 @@ make pulumi-login
 
 > [!CAUTION]
 > Check who can read the credentials before you upload them. If CircleCI uses your [personal Pulumi token](https://www.pulumi.com/docs/administration/concepts/access-tokens/), jobs with that token can read the same secrets you can. Keep credentials out of Git, command arguments, logs and terminal output.
+
+### Pull secrets into this checkout
+
+> [!CAUTION]
+> Use a separate worktree for revisions that predate [keys/.gitignore](../keys/.gitignore). Switching a populated checkout to one of those revisions removes the ignore rules and leaves plaintext files on disk where `git add -A` can stage them.
+
+After cloning, log in with an account that can open the Lean environments. From the repository root, use the Pulumi CLI and `jq` to download all accessible environments in `alexfalkowski/lean`, including external clients. To download just one, use the second form instead.
+
+```bash
+make pulumi-login
+make -C area/apps secrets-pull
+# For Einblick alone
+make -C area/apps secrets-pull app=einblick
+```
+
+The command writes each value in the ESC `secrets` object to `keys/<app>/<key>` exactly as stored. For example, Einblick's account registry is `keys/einblick/users.htpasswd`. The pull leaves ESC and Kubernetes unchanged. The files are plaintext with mode `0600` in private directories. Never force-add them or share the directory.
+
+The pull rejects filenames ending in `.go` because `make specs` can run Go tests even in Git-ignored directories. If you used an earlier version of the pull command, move any downloaded Go files outside the checkout before running tests. Pulling again leaves obsolete files in place.
+
+Pull before editing a registry or policy. If a local file differs, the pull stops before replacing any files. Back up local edits first, then run `make -C area/apps secrets-pull app=einblick overwrite=true` to refresh that environment from ESC. Remove obsolete copies when you no longer need them.
+
+The pull checks all selected environments first, then replaces files one at a time. If replacement fails, some files may already have changed. Fix the cause and repeat the same pull successfully before editing or publishing any of the files.
+
+If you used a separate key directory before, keep it until you have verified the download and reconciled any local changes. The generators now use this checkout's `keys/einblick` directory. ESC cannot restore plaintext passwords from their hashes.
 
 ### Set up Pulumi ESC
 
@@ -87,7 +111,7 @@ make -C area/apps secrets-init app=reports
 
 For an upgrade from Einblick v2.148.0, [migrate the registries](#migrate-einblick-credentials) before syncing. For other running apps, import the credentials they use today. Skip generation for credentials you already have and keep your original files outside the repository until you've verified the import.
 
-For a fresh install, use `secrets-set` to import the middle column, including locally generated files. The webhook generator writes directly to ESC.
+For a fresh install, create private directories with `mkdir -p -m 700 keys/abgleich keys/einblick` and use `secrets-set` to import the middle column, including locally generated files. The webhook generator writes directly to ESC.
 
 | Environment | Imported keys | Generated keys |
 | --- | --- | --- |
@@ -99,11 +123,11 @@ For a fresh install, use `secrets-set` to import the middle column, including lo
 
 For a new key, first add its file path to the app's YAML. For example, Abgleich reads `openai-api-key` from `file:/etc/secrets/abgleich/openai-api-key`. If you're replacing a value, leave the YAML as it is.
 
-These examples assume you keep your files in `~/keys`. Run `secrets-set` to add or replace a key in ESC. It preserves the file contents, including any trailing newline.
+Run `secrets-set` from the repository root to add or replace a key in ESC. Use `$PWD` because Make changes to `area/apps` before reading the file. It preserves the file contents, including any trailing newline.
 
 ```bash
-make -C area/apps secrets-set app=abgleich key=openai-api-key file="$HOME/keys/openai-api-key"
-make -C area/apps secrets-set app=abgleich key=github-app-private-key.pem file="$HOME/keys/github-app-private-key.pem"
+make -C area/apps secrets-set app=abgleich key=openai-api-key file="$PWD/keys/abgleich/openai-api-key"
+make -C area/apps secrets-set app=abgleich key=github-app-private-key.pem file="$PWD/keys/abgleich/github-app-private-key.pem"
 ```
 
 When you're ready, [sync the app to Kubernetes](#sync-to-kubernetes).
@@ -149,33 +173,33 @@ See the [deployed YAML](../area/apps/lean/einblick.yaml) for the mounted file pa
 
 #### Migrate Einblick credentials
 
-For upgrades from v2.148.0, keep the current ESC revision for rollback. Preserve the existing credentials. Use the [offline secrets CLI](configuration.md#-offline-secrets) to consolidate the individual bcrypt hashes in `~/keys/einblick/users.htpasswd` and client SHA-256 digests in `~/keys/einblick/http-tokens.csv`. Verify each entry against its original hash.
+For upgrades from v2.148.0, keep the current ESC revision for rollback. Preserve the existing credentials. Use the [offline secrets CLI](configuration.md#-offline-secrets) to consolidate the individual bcrypt hashes in `keys/einblick/users.htpasswd` and client SHA-256 digests in `keys/einblick/http-tokens.csv`. Verify each entry against its original hash.
 
 After [logging in to Pulumi](#-create-application-secrets), import the two complete files.
 
 ```bash
-make -C area/apps secrets-set app=einblick key=users.htpasswd file="$HOME/keys/einblick/users.htpasswd"
-make -C area/apps secrets-set app=einblick key=http-tokens.csv file="$HOME/keys/einblick/http-tokens.csv"
+make -C area/apps secrets-set app=einblick key=users.htpasswd file="$PWD/keys/einblick/users.htpasswd"
+make -C area/apps secrets-set app=einblick key=http-tokens.csv file="$PWD/keys/einblick/http-tokens.csv"
 ```
 
 Remove the individual hash keys from the Einblick ESC environment. Keep the R2 keys and `webhook`. [Import the policy](#http-query-access), then run a [full sync](#sync-to-kubernetes) to check the mounted bearer against the CSV.
 
-Deploy the new image and configuration together immediately after sync. The old pod cannot restart with the new files. Verify browser sign-in and query access. To roll back, restore the previous ESC revision and sync with the v2.148.0 checkout before restoring its image and configuration.
+Deploy the new image and configuration together immediately after sync. The old pod cannot restart with the new files. Verify browser sign-in and query access. To roll back, restore the previous ESC revision and sync from a [separate worktree](#pull-secrets-into-this-checkout) at v2.148.0 before restoring its image and configuration.
 
 #### Local session credentials
 
-For a new installation, build the [offline secrets CLI](configuration.md#-offline-secrets) with `make build-secrets`. To add another account, first ensure your local `~/keys/einblick/users.htpasswd` matches ESC. Importing the file replaces the complete account list.
+For a new installation, build the [offline secrets CLI](configuration.md#-offline-secrets) with `make build-secrets`. To add another account, [pull the current registry](#pull-secrets-into-this-checkout) into `keys/einblick/users.htpasswd` first. Importing the file replaces the complete account list.
 
 ```bash
 make -C area/apps generate-einblick-user name=alice
 ```
 
-The command runs offline. It creates a private `alice_passwd` under `~/keys/einblick`, adds a `name:bcrypt-hash` line to `users.htpasswd` and prints both paths. Store the password in a password manager and remove the plaintext file after transfer. Upload only `users.htpasswd`.
+The command runs offline. It creates a private `alice_passwd` under `keys/einblick`, adds a `name:bcrypt-hash` line to `users.htpasswd` and prints both paths. Store the password in a password manager and remove the plaintext file after transfer. Upload only `users.htpasswd`.
 
 For browser access, add `g, user:alice, role:viewer` to the [private policy](#http-query-access). A signed-in user without the required permission receives HTTP 403.
 
 ```bash
-make -C area/apps secrets-set app=einblick key=users.htpasswd file="$HOME/keys/einblick/users.htpasswd"
+make -C area/apps secrets-set app=einblick key=users.htpasswd file="$PWD/keys/einblick/users.htpasswd"
 ```
 
 On a fresh install, import the R2 keys and prepare the [HTTP query tokens](#http-query-token) and [webhook key](#deployment-events). [Import the policy and sync Einblick](#http-query-access) after every account change that affects access.
@@ -184,12 +208,12 @@ Einblick reads hashes and grants at startup. Without `transport.http.session.sto
 
 #### HTTP query token
 
-Generate each client's credentials offline, one client at a time. Create a registry entry for the app that mounts `einblick-api` even if you have no external clients. Use its app name as the client ID. For later changes, start with the current `~/keys/einblick/http-tokens.csv`. The generator updates this file and writes each bearer to a private `<name>_api` file. Existing bearer files are protected against replacement.
+Generate each client's credentials offline, one client at a time. Create a registry entry for the app that mounts `einblick-api` even if you have no external clients. Use its app name as the client ID. For later changes, start with the current `keys/einblick/http-tokens.csv`. The generator updates this file and writes each bearer to a private `<name>_api` file. Existing bearer files are protected against replacement.
 
 ```bash
 make -C area/apps generate-einblick-token name=reports
-make -C area/apps secrets-set app=reports key=einblick-api file="$HOME/keys/einblick/reports_api"
-make -C area/apps secrets-set app=einblick key=http-tokens.csv file="$HOME/keys/einblick/http-tokens.csv"
+make -C area/apps secrets-set app=reports key=einblick-api file="$PWD/keys/einblick/reports_api"
+make -C area/apps secrets-set app=einblick key=http-tokens.csv file="$PWD/keys/einblick/http-tokens.csv"
 ```
 
 Each client's ESC environment stores its bearer in `secrets.einblick-api` without a trailing newline. Einblick's `http-tokens.csv` has the header `id,subject,hash,expires_at`. The generator adds the client ID, `service:<id>`, the SHA-256 digest of the full bearer and an empty expiry. Rotation preserves existing UTC expiries and all other clients.
@@ -198,7 +222,7 @@ For an external diagnosis collector, set `EINBLICK_API_TOKEN` to the full bearer
 
 #### HTTP query access
 
-**Before deploying the file reference**, copy the complete contents of the previous `transport.access.policy` block into `~/keys/einblick/access_policy.csv`. Strip the YAML indentation and omit the `policy: |` line. Keep the file private and preserve all existing grants. No password or token rotation is needed.
+**Before deploying the file reference**, copy the complete contents of the previous `transport.access.policy` block into `keys/einblick/access_policy.csv`. Strip the YAML indentation and omit the `policy: |` line. Keep the file private and preserve all existing grants. No password or token rotation is needed.
 
 For a fresh installation, define the viewer permissions and add one membership per browser user. Grant each client only the permissions it needs. This example allows one client to read logs. Each [read permission](https://github.com/alexfalkowski/einblick/blob/v2.149.0/docs/configuration.md#-query-api-authentication) applies to HTTP and authenticated gRPC queries for that signal.
 
@@ -214,10 +238,10 @@ p, service:reports, logs:read
 
 Use unquoted, three-field rows. Sync requires at least one browser user and checks users and clients named in the policy against their registries. It rejects missing entries, duplicate IDs, malformed hashes, mismatched subjects and invalid expiry formats before writing to Kubernetes.
 
-For later changes, start with the current private policy. Import the complete file and [check the cluster context](#sync-to-kubernetes) before syncing. Use the checkout with the file reference. Older checkouts reject the extra ESC key.
+For later changes, start with the current `keys/einblick/access_policy.csv`. Import the complete file and [check the cluster context](#sync-to-kubernetes) before syncing. Use the checkout with the file reference. Older checkouts reject the extra ESC key.
 
 ```bash
-make -C area/apps secrets-set app=einblick key=access_policy.csv file="$HOME/keys/einblick/access_policy.csv"
+make -C area/apps secrets-set app=einblick key=access_policy.csv file="$PWD/keys/einblick/access_policy.csv"
 make -C area/apps secrets-sync app=einblick
 ```
 
@@ -241,10 +265,10 @@ The release helper publishes `deployed` for new or reactivated workloads and `up
 
 If delivery fails, the release script logs a warning. To retry, use the action, service, artifact, timestamp, and event ID from the job output.
 
-For manual delivery, build the sender with `make build-events`. Supply the same signing key in `INFRAOPS_WEBHOOK_SECRET` through the calling process's environment. Pass the full `/events` URL with `-url`. The sender treats redirects as failed deliveries. This example uses a local receiver.
+For manual delivery, build the sender with `make build-events`. After [pulling the latest key](#pull-secrets-into-this-checkout), supply it in `INFRAOPS_WEBHOOK_SECRET` through the calling process's environment. Pass the full `/events` URL with `-url`. The sender treats redirects as failed deliveries. This example uses a local receiver.
 
 ```sh
-./events -url http://127.0.0.1:11000/events \
+INFRAOPS_WEBHOOK_SECRET="$(cat keys/einblick/webhook)" ./events -url http://127.0.0.1:11000/events \
   -action upgraded -id web-rollout-123 -time 2026-12-18T12:00:00Z \
   -service web -environment production -artifact 'pkg:docker/alexfalkowski/web@v2.40.0'
 ```
@@ -255,22 +279,24 @@ When you retry a delivery, reuse the original event fields. The sender keeps the
 
 ### Rotate credentials
 
-To replace a session password, verify that the local `users.htpasswd` matches ESC. Store the previous password securely and remove its local plaintext file. Run `make -C area/apps generate-einblick-user name=alice rotate=true` with the account name, store the new password and [import the updated file](#local-session-credentials). Sync and [restart Einblick](#-restart-applications).
+To replace a session password, verify that `keys/einblick/users.htpasswd` matches ESC. Store the previous password securely and remove its local plaintext file. Run `make -C area/apps generate-einblick-user name=alice rotate=true` with the account name, store the new password and [import the updated file](#local-session-credentials). Sync and [restart Einblick](#-restart-applications).
 
-Before rotating a token, verify that the local CSV matches ESC and move the old `<name>_api` file to a private backup. Keep the backup until you have verified the replacement.
+Before rotating a token, verify that `keys/einblick/http-tokens.csv` matches ESC. A pull saves the bearer in `keys/<name>/einblick-api` and local generation writes it to `keys/einblick/<name>_api`. Move each existing copy to a private backup and keep the backups until you have verified the replacement.
 
 Replace `reports` with the client ID. Generate and import the new pair, sync Einblick and restart it so it loads the new hash. Expect downtime while Einblick restarts. Queries can fail until the client picks up the new token.
 
 ```bash
 make -C area/apps generate-einblick-token name=reports rotate=true
-make -C area/apps secrets-set app=reports key=einblick-api file="$HOME/keys/einblick/reports_api"
-make -C area/apps secrets-set app=einblick key=http-tokens.csv file="$HOME/keys/einblick/http-tokens.csv"
+make -C area/apps secrets-set app=reports key=einblick-api file="$PWD/keys/einblick/reports_api"
+make -C area/apps secrets-set app=einblick key=http-tokens.csv file="$PWD/keys/einblick/http-tokens.csv"
 make -C area/apps secrets-sync app=einblick
 (cd area/apps && ./release rollout-einblick)
 kubectl -n lean rollout status deployment/einblick
 ```
 
 If either import fails, stop before syncing. Repeat the failed import from the same files so the bearer and registry match.
+
+After both imports succeed, run `make -C area/apps secrets-pull app=reports` with the client ID to refresh the downloaded bearer.
 
 For a client that mounts the token, run `make -C area/apps secrets-sync app=reports` with the client's app name. For an external diagnosis collector, update `EINBLICK_API_TOKEN`.
 

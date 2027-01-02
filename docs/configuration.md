@@ -40,14 +40,14 @@ For the version helper example, set `app_name` to an application's `name` in the
 
 Before going offline, [bootstrap the repository](../README.md#-bootstrap) and run `make build-secrets` from the repository root. Setup and the build may need network access to fetch the tooling and Go dependencies. The compiled `./secrets` binary runs offline.
 
-Keep the destination directory private and outside Git. If either file exists, choose new filenames before running the example.
+Use the Git-ignored `keys/` directory in this checkout. Keep these plaintext files private. If either file exists, choose new filenames before running the example.
 
 ```bash
 ./secrets -h
-mkdir -p -m 700 "$HOME/keys"
-./secrets generate password -out "$HOME/keys/alice-password"
-./secrets hash bcrypt < "$HOME/keys/alice-password" |
-  ./secrets update htpasswd -id alice -out "$HOME/keys/users.htpasswd"
+mkdir -p -m 700 keys/example
+./secrets generate password -out keys/example/alice-password
+./secrets hash bcrypt < keys/example/alice-password |
+  ./secrets update htpasswd -id alice -out keys/example/users.htpasswd
 ```
 
 Store the password in a password manager and remove the temporary plaintext file after transfer. Give the service only `users.htpasswd`. Restart instances that load credentials at startup. To provision an existing password, supply its exact bytes through a pipe or protected file. A trailing newline becomes part of the password.
@@ -61,9 +61,9 @@ The area Make targets for [Einblick credentials](application-deployment.md#einbl
 | `generate opaque -service einblick -id reports` | JSON with the client's `bearer` and the server's `hash`, the lowercase SHA-256 hex digest of the full bearer. Store them separately. |
 | `generate webhook` | 32 random bytes in padded standard Base64 for Standard Webhooks. |
 | `generate aes`, `generate hmac` | 32 or 64 alphanumeric characters respectively. Store them verbatim. |
-| `generate ed25519 -out DIR` | PKIX public and PKCS#8 private PEM files named `ed25519_public` and `ed25519_private`. |
-| `generate rsa -out DIR` | 4096-bit PKCS#1 PEM files named `rsa_public` and `rsa_private`. |
-| `generate tls -dns example.org -out DIR` | A self-signed server certificate and RSA key in `tls.crt` and `tls.key`. |
+| `generate ed25519 -out keys/example` | PKIX public and PKCS#8 private PEM files named `ed25519_public` and `ed25519_private`. |
+| `generate rsa -out keys/example` | 4096-bit PKCS#1 PEM files named `rsa_public` and `rsa_private`. |
+| `generate tls -dns example.org -out keys/example` | A self-signed server certificate and RSA key in `tls.crt` and `tls.key`. |
 | `hash bcrypt` | A cost-10 bcrypt hash of 1 to 72 input bytes. |
 | `hash sha256`, `hash sha512` | Lowercase hexadecimal digest of the exact input bytes. |
 | `update htpasswd -id alice` | A complete htpasswd file with a bcrypt hash of cost 10 or higher for each account. |
