@@ -1,0 +1,11 @@
+tokenSecret:
+  token: {{ requiredEnv "CIRCLECI_K8S_TOKEN" | quote }}
+managedNamespaces:
+  - lean
+rbac:
+  clusterRoles: false
+resources:
+  requests:
+    memory: 64Mi
+  limits:
+    memory: 128Mi

@@ -1,0 +1,30 @@
+repositories:
+  - name: contour
+    url: https://projectcontour.github.io/helm-charts/
+  - name: circleci
+    url: https://circleci-public.github.io/cci-k8s-release-agent
+  - name: metrics-server
+    url: https://kubernetes-sigs.github.io/metrics-server/
+
+helmDefaults:
+  createNamespace: true
+  wait: true
+  timeout: 300
+
+releases:
+  - name: circleci-release
+    namespace: circleci
+    chart: circleci/circleci-release-agent
+    version: "1.8.2"
+    values:
+      - circleci/values.yaml.gotmpl
+  - name: metrics-server-release
+    namespace: metrics-server
+    chart: metrics-server/metrics-server
+    version: "3.14.0"
+  - name: contour-release
+    namespace: contour
+    chart: contour/contour
+    version: "0.10.0"
+    values:
+      - contour/values.yaml

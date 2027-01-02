@@ -4,7 +4,7 @@
 
 ## 🏗️ Install add-ons
 
-Once the cluster is ready, install Contour with Envoy, the CircleCI release agent, and metrics-server from your workstation. You'll need Helm and kubectl.
+Once the cluster is ready, install Contour with Envoy, the CircleCI release agent, and metrics-server from your workstation. You'll need [Helmfile](https://helmfile.readthedocs.io/), Helm and kubectl.
 
 Export `CIRCLECI_K8S_TOKEN` for the release agent. If you need to save the kubeconfig first, use `doctl` through the Make target below.
 
@@ -15,19 +15,49 @@ kubectl config current-context
 
 The CircleCI chart creates a Role and RoleBinding in `lean`. If the namespace is missing, create it with `make -C area/apps create-lean` before installing the add-ons.
 
+Run `setup` to install or upgrade all three releases in the current context. It runs `helmfile sync` and waits up to five minutes per release. Existing releases keep their names and namespaces.
+
 ```bash
 make -C area/k8s setup
 make -C area/k8s pods
 ```
 
-The [add-on Makefile](../area/k8s/Makefile) pins the chart versions. For Contour, see the [compatibility matrix](https://projectcontour.io/resources/compatibility-matrix/) before changing the pinned version. The chart installs Contour's CRDs. Applications use Kubernetes Ingress with class `contour`.
-
-Set Contour, Envoy, and shutdown manager resource budgets in the [Contour values](../area/k8s/contour/values.yaml) and apply them with `make -C area/k8s install-contour`.
-
-Update the release agent's resources in the [CircleCI values](../area/k8s/circleci/values.yaml) and apply them with `make -C area/k8s install-circleci`.
+Helmfile can sync the releases concurrently, so some may succeed even if `setup` fails. Check each release's result in the Helmfile output. Fix the cause of the failure, then retry only the affected releases as shown below.
 
 > [!CAUTION]
 > `make -C area/k8s delete` deletes the `contour`, `circleci`, and `metrics-server` namespaces. The separate `make -C area/apps delete-lean` command deletes the application namespace, including its Secrets and persistent volume claims. See [application storage](application-storage.md#-change-or-migrate-a-claim) before removing it.
+
+## 📦 Update add-ons
+
+From the repository root, compare the pinned chart versions with the latest stable releases. This check requires `jq`.
+
+```bash
+make -C area/k8s outdated
+```
+
+Check the [Contour compatibility matrix](https://projectcontour.io/resources/compatibility-matrix/) before upgrading Contour. The chart installs Contour's CRDs. Applications use Kubernetes Ingress with class `contour`.
+
+Edit the versions you want to upgrade in [helmfile.yaml](../area/k8s/helmfile.yaml), then refresh the [lockfile](../area/k8s/helmfile.lock). Commit both files together. Neither command needs a CircleCI token or changes the cluster.
+
+```bash
+make -C area/k8s dep
+```
+
+Set resource budgets for Contour, Envoy and the shutdown manager in the [Contour values](../area/k8s/contour/values.yaml) and for the release agent in the [CircleCI values](../area/k8s/circleci/values.yaml.gotmpl).
+
+To preview Contour locally without changing the cluster or supplying a CircleCI token, select its release by name.
+
+```bash
+helmfile -f area/k8s/helmfile.yaml -l name=contour-release template
+```
+
+Use `sync` to apply changes only to Contour in the current cluster context.
+
+```bash
+helmfile -f area/k8s/helmfile.yaml -l name=contour-release sync
+```
+
+For another add-on, replace `contour-release` with `metrics-server-release` or `circleci-release`. Only `circleci-release` requires `CIRCLECI_K8S_TOKEN`. Use `make -C area/k8s setup` to sync all three releases.
 
 ## 🔒 Ingress and TLS
 
@@ -54,7 +84,7 @@ Export any custom Contour resources before you uninstall the old Helm release. U
 ```bash
 helm uninstall contour-release --namespace projectcontour --wait --timeout 5m
 kubectl delete namespace projectcontour
-make -C area/k8s install-contour
+helmfile -f area/k8s/helmfile.yaml -l name=contour-release sync
 make -C area/k8s contour-address
 ```
 

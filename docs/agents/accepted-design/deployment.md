@@ -46,6 +46,6 @@ The [release helper](../../../area/apps/release) selects the apps to restart or 
 
 ## Manual Kubernetes add-ons
 
-`area/k8s/Makefile` manages Kubernetes add-ons from an operator workstation. Its setup passes `CIRCLECI_K8S_TOKEN` directly to Helm for the CircleCI release agent. CircleCI area workflows operate the Pulumi stacks.
+Operators run `make -C area/k8s setup` locally to sync all add-ons with Helmfile. The [Helmfile](../../../area/k8s/helmfile.yaml) keeps chart versions and repositories together while preserving independent Helm releases and namespaces. Commit the [lockfile](../../../area/k8s/helmfile.lock) with version changes. Only the [CircleCI values template](../../../area/k8s/circleci/values.yaml.gotmpl) requires `CIRCLECI_K8S_TOKEN`. CircleCI area workflows operate the Pulumi stacks.
 
 [Add-ons Makefile](../../../area/k8s/Makefile) · [Cluster add-ons instructions](../../cluster-add-ons.md)
