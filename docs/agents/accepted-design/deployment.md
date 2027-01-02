@@ -14,7 +14,7 @@ When diagnosing a release, check the app's `.circleci/config.yml`, `../docker/re
 
 ## Application helper scripts
 
-The release, Secret and manifest helpers keep multi-line JSON filters in `.jq` files under [area/apps/lib](../../../area/apps/lib/). Bash runs them with `jq -f` so maintainers can read and check rules such as [app selection](../../../area/apps/lib/release/update-selection.jq) and [Secret construction](../../../area/apps/lib/secrets/manifest.jq) independently. Short lookups stay inline.
+The release and Secret helpers keep multi-line JSON filters in `.jq` files under [area/apps/lib](../../../area/apps/lib/). The [manifest filter](../../../area/k8s/lib/manifests/merge.jq) lives with the Kubernetes tools. Bash runs them with `jq -f` so maintainers can read and check rules such as [app selection](../../../area/apps/lib/release/update-selection.jq) and [Secret construction](../../../area/apps/lib/secrets/manifest.jq) independently. Short lookups stay inline.
 
 ## Deployment event sender
 
@@ -37,6 +37,12 @@ Area previews run on non-`master` branches. Updates run on `master` and are seri
 Non-`master` workflows run `sync` after `build`, `specs`, and applicable previews. The `master` workflow runs the `version` release job after `build` and `specs`. `wait-all` is the final aggregate gate for both paths.
 
 [CircleCI setup](../../../.circleci/config.yml) · [CircleCI jobs and workflow](../../../.circleci/continue_config.yml)
+
+## Kubernetes operations
+
+[Lean application targets](../../../area/apps/lean.mk) own `create-lean` and `delete-lean`. They pass `namespace=lean` to the generic `create-namespace` and `delete-namespace` targets in the [Kubernetes Makefile](../../../area/k8s/Makefile). The [namespace script](../../../area/k8s/namespace) validates arguments and runs kubectl so the Make recipes stay easy to read.
+
+The [release helper](../../../area/apps/release) selects the apps to restart or check. The apps area owns the [Kubescape policies](../../../area/apps/lib/kubescape/). [Kubernetes tools](../../../area/k8s/) handle cluster access, rollouts, live manifests and scanning. The apps workflow uses these tools for cluster access and linting. Changes to the Kubernetes Makefile and deployment scripts select the apps workflow.
 
 ## Manual Kubernetes add-ons
 

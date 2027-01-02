@@ -191,7 +191,7 @@ jobs:
     steps:
       - checkout-submodules
       - run: make source-key
-      - run: make -C area/apps save-config
+      - run: make -C area/k8s save-config
       - restore_cache:
           name: restore deps
           keys:
@@ -224,7 +224,7 @@ jobs:
     steps:
       - checkout-submodules
       - run: make source-key
-      - run: make -C area/apps save-config
+      - run: make -C area/k8s save-config
       - restore_cache:
           name: restore deps
           keys:

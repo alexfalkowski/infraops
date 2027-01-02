@@ -21,7 +21,7 @@ the owning area file.
 ## Layout
 
 - `area/apps`, `area/cf`, `area/do`, `area/gh`: Pulumi programs.
-- `area/k8s`: local `helm`/`kubectl` add-ons, not Pulumi and not CI.
+- `area/k8s`: cluster access, namespaces, rollout and scanning tools for apps, and manual Helm add-ons. CI uses cluster access and deployment checks. Add-on installation stays local.
 - `internal/app`, `internal/cf`, `internal/do`, `internal/gh`: provider/resource logic.
 - `internal/config`: HJSON read/write helpers for protobuf messages.
 - `internal/inputs`: shared Pulumi inputs.
@@ -71,7 +71,7 @@ make area=<apps|cf|do|gh> pulumi-delete
 make area=<apps|cf|do|gh> pulumi-refresh
 ```
 
-Local Kubernetes add-ons:
+Kubernetes operations and local add-ons:
 
 ```bash
 make -C area/k8s save-config
@@ -84,6 +84,7 @@ Application helpers:
 
 ```bash
 make -C area/apps save-config
+make -C area/apps create-lean
 make -C area/apps generate-einblick-user name=alice
 make -C area/apps setup
 make -C area/apps delete

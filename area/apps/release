@@ -7,6 +7,7 @@ set -eo pipefail
 readonly APP_MAKE_DIR="area/apps"
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
+readonly K8S_DIR="$REPO_ROOT/area/k8s"
 readonly -a APPS=(standort bezeichner web abgleich einblick)
 
 source "$SCRIPT_DIR/lib/release/git-release.sh"
@@ -33,11 +34,7 @@ run_update_changes() {
   selection="$(update_selection)"
   if [[ "$action" == "kube-score" || "$action" == "kubescape" ]]; then
     if [[ "$(jq -r '.shared' <<< "$selection")" == "true" ]]; then
-      if [[ "${APPS_RELEASE_DRY_RUN:-}" == "true" ]]; then
-        printf 'make -C %s %s-lean\n' "$APP_MAKE_DIR" "$action"
-      else
-        make -C "$REPO_ROOT/$APP_MAKE_DIR" "${action}-lean"
-      fi
+      run_namespace_lint "$action"
       return
     fi
   fi
@@ -121,21 +118,11 @@ case "${1:-}" in
   is-release)
     release_apps >/dev/null
     ;;
-  kube-score)
-    run_update_changes "kube-score"
+  kube-score | kubescape)
+    run_update_changes "$1"
     ;;
-  kube-score-all)
-    if [[ "${APPS_RELEASE_DRY_RUN:-}" == "true" ]]; then
-      printf 'make -C %s kube-score-lean\n' "$APP_MAKE_DIR"
-    else
-      make -C "$REPO_ROOT/$APP_MAKE_DIR" kube-score-lean
-    fi
-    ;;
-  kubescape)
-    run_update_changes "kubescape"
-    ;;
-  kubescape-all)
-    kubescape_all
+  kube-score-all | kubescape-all)
+    run_namespace_lint "${1%-all}"
     ;;
   images)
     run_update_changes "images"

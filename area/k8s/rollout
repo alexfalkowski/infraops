@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+# Restart the selected Deployment in the supplied namespace.
+if (($# != 2)) || [[ -z "$1" || -z "$2" ]]; then
+  printf 'Usage: %s <namespace> <deployment>\n' "$0" >&2
+  exit 2
+fi
+
+kubectl rollout restart "deployment/$2" --namespace "$1"

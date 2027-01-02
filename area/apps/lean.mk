@@ -7,19 +7,19 @@ override export name := $(value name)
 
 # Run kube-score for lean.
 kube-score-lean:
-	@./kube-score lean
+	@../k8s/kube-score lean
 
 # Check lean's live configuration without image or host scans.
 kubescape-lean:
-	@./kubescape --include-namespaces lean
+	@../k8s/kubescape lib/kubescape lean
 
-# Delete lean.
+# Delete the Lean namespace, including its Secrets and persistent volume claims.
 delete-lean:
-	@kubectl delete namespaces lean
+	@$(MAKE) -C ../k8s delete-namespace namespace=lean
 
-# Create lean.
+# Create the Lean application namespace.
 create-lean:
-	@kubectl create namespace lean
+	@$(MAKE) -C ../k8s create-namespace namespace=lean
 
 # Create a Pulumi ESC environment for app=<name>.
 secrets-init:
@@ -45,5 +45,5 @@ generate-einblick-token:
 generate-einblick-user:
 	@./secrets generate-user "$$name"
 
-# Setup lean.
+# Create the Lean application namespace.
 setup-lean: create-lean

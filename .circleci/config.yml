@@ -56,6 +56,7 @@ workflows:
             .circleci/.* apps true
             Makefile apps true
             area/apps/.* apps true
+            area/k8s/(Makefile|namespace|manifests|kube-score|kubescape|images|rollout|lib/manifests/.*) apps true
             internal/app/.* apps true
             go.* apps true
           base-revision: origin/master
