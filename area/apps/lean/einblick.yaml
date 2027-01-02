@@ -75,17 +75,7 @@ telemetry:
       ratio: 0.1
 transport:
   access:
-    policy: |
-      p, service:abgleich, logs:read
-      p, service:infraops, logs:read
-
-      p, role:viewer, site:logs
-      p, role:viewer, site:metrics
-      p, role:viewer, site:traces
-      p, role:viewer, site:events
-      p, role:viewer, site:sign-out
-
-      g, user:afalkowski, role:viewer
+    policy: file:/etc/secrets/einblick/access_policy.csv
   http:
     session:
       users:

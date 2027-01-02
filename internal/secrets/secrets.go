@@ -12,9 +12,11 @@ func WriteFile(path string, data []byte) error {
 	if err != nil {
 		return err
 	}
+
 	_, err = file.Write(data)
 	if err = errors.Join(err, file.Close()); err != nil {
 		return errors.Join(err, os.Remove(path))
 	}
+
 	return nil
 }

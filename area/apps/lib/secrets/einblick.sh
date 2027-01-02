@@ -88,15 +88,35 @@ abgleich_token_hash() {
   jq -j '."einblick-api"' | "$SCRIPT_DIR/../../secrets" hash sha256
 }
 
-# Require the production identities and return only Abgleich's registered digest.
+# Check the users and clients named in the policy against the complete registries.
+# Only the digest for the mounted client goes back to the full sync.
 check_einblick_credentials() {
-  local values
+  local values subjects kind id
   values=$(cat)
+  subjects=$(jq -ej '."access_policy.csv"' <<< "$values" |
+    awk -F ',[[:space:]]*' '
+      /^[[:space:]]*#/ || /^$/ { next }
+      NF != 3 || $1 !~ /^[pg]$/ || $3 == "" { exit 1 }
+      $2 ~ /^role:/ { next }
+      $2 !~ /^(user|service):[a-zA-Z0-9][a-zA-Z0-9._-]*$/ { exit 1 }
+      $2 ~ /^user:/ { user = 1 }
+      !seen[$2]++ { print $2 }
+      END { if (!user) exit 1 }
+    ') || {
+    printf '%s\n' 'Expected policy grants and at least one browser user in access_policy.csv' >&2
+    return 1
+  }
+
   # The CLI refuses character devices, including /dev/null. Discard unused hashes through a pipe.
-  jq -ej '."users.htpasswd"' <<< "$values" |
-    "$SCRIPT_DIR/../../secrets" check htpasswd -id afalkowski | cat >/dev/null || return 1
-  jq -ej '."http-tokens.csv"' <<< "$values" |
-    "$SCRIPT_DIR/../../secrets" check opaque-csv -id infraops | cat >/dev/null || return 1
+  while IFS=: read -r kind id; do
+    if [[ "$kind" == user ]]; then
+      jq -ej '."users.htpasswd"' <<< "$values" |
+        "$SCRIPT_DIR/../../secrets" check htpasswd -id "$id" | cat >/dev/null || return 1
+    elif [[ "$id" != abgleich ]]; then
+      jq -ej '."http-tokens.csv"' <<< "$values" |
+        "$SCRIPT_DIR/../../secrets" check opaque-csv -id "$id" | cat >/dev/null || return 1
+    fi
+  done <<< "$subjects"
   jq -ej '."http-tokens.csv"' <<< "$values" |
     "$SCRIPT_DIR/../../secrets" check opaque-csv -id abgleich
 }

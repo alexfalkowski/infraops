@@ -15,9 +15,9 @@ import (
 )
 
 func TestOpaqueCredential(t *testing.T) {
-	bearer, hash, err := secrets.GenerateOpaque("einblick", "abgleich")
+	bearer, hash, err := secrets.GenerateOpaque("einblick", "reports")
 	require.NoError(t, err)
-	require.Regexp(t, `^einblick_abgleich_[A-Za-z0-9_-]{43}$`, bearer)
+	require.Regexp(t, `^einblick_reports_[A-Za-z0-9_-]{43}$`, bearer)
 	digest := sha256.Sum256([]byte(bearer))
 	require.Equal(t, hex.EncodeToString(digest[:]), hash)
 
@@ -102,36 +102,36 @@ func TestOpaqueRegistry(t *testing.T) {
 	first := strings.Repeat("A", 64)
 	second := strings.Repeat("b", 64)
 	header := "id,subject,hash,expires_at\n"
-	registry, err := secrets.UpdateRegistry("opaque-csv", strings.NewReader(""), "abgleich", first, false)
+	registry, err := secrets.UpdateRegistry("opaque-csv", strings.NewReader(""), "reports", first, false)
 	require.NoError(t, err)
-	require.Equal(t, header+"abgleich,service:abgleich,"+first+",\n", string(registry))
-	got, err := secrets.RegistryHash("opaque-csv", bytes.NewReader(registry), "abgleich")
+	require.Equal(t, header+"reports,service:reports,"+first+",\n", string(registry))
+	got, err := secrets.RegistryHash("opaque-csv", bytes.NewReader(registry), "reports")
 	require.NoError(t, err)
 	require.Equal(t, strings.ToLower(first), string(got))
 
 	expiry := "2030-01-01T00:00:00Z"
-	current := string(registry) + "infraops,service:infraops," + first + "," + expiry + "\n"
-	_, err = secrets.UpdateRegistry("opaque-csv", strings.NewReader(current), "infraops", second, false)
+	current := string(registry) + "archive,service:archive," + first + "," + expiry + "\n"
+	_, err = secrets.UpdateRegistry("opaque-csv", strings.NewReader(current), "archive", second, false)
 	require.Error(t, err)
-	updated, err := secrets.UpdateRegistry("opaque-csv", strings.NewReader(current), "infraops", second, true)
+	updated, err := secrets.UpdateRegistry("opaque-csv", strings.NewReader(current), "archive", second, true)
 	require.NoError(t, err)
-	require.Equal(t, string(registry)+"infraops,service:infraops,"+second+","+expiry+"\n", string(updated))
+	require.Equal(t, string(registry)+"archive,service:archive,"+second+","+expiry+"\n", string(updated))
 }
 
 func TestInvalidOpaqueRegistry(t *testing.T) {
 	header := "id,subject,hash,expires_at\n"
-	row := "abgleich,service:abgleich," + strings.Repeat("a", 64) + ",\n"
+	row := "reports,service:reports," + strings.Repeat("a", 64) + ",\n"
 	for name, input := range map[string]string{
 		"missing client": header,
 		"missing header": row,
 		"duplicate":      header + row + row,
-		"wrong subject":  header + strings.Replace(row, "service:abgleich", "service:infraops", 1),
+		"wrong subject":  header + strings.Replace(row, "service:reports", "service:archive", 1),
 		"wrong columns":  header + row + "another,service:another,hash\n",
 		"invalid digest": header + row + "another,service:another," + strings.Repeat("x", 64) + ",\n",
 		"invalid expiry": header + strings.TrimSpace(row) + "2030-01-01",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := secrets.RegistryHash("opaque-csv", strings.NewReader(input), "abgleich")
+			_, err := secrets.RegistryHash("opaque-csv", strings.NewReader(input), "reports")
 			require.Error(t, err)
 		})
 	}
