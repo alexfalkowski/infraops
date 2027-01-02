@@ -67,8 +67,8 @@ Each namespace with public app Ingresses needs an `ingress-tls` TLS Secret that 
 
 ```bash
 make build-secrets
-make -C area/k8s generate-ingress-cert keys_dir="$HOME/code/keys"
-make -C area/k8s create-ingress-cert keys_dir="$HOME/code/keys"
+make -C area/k8s generate-ingress-cert keys_dir="$PWD/keys/ingress"
+make -C area/k8s create-ingress-cert keys_dir="$PWD/keys/ingress"
 ```
 
 The install target uses the current kubeconfig context and the existing `lean` namespace. It validates the local certificate and key, deletes `ingress-tls` if present, and creates it from the supplied files.

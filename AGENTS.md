@@ -4,6 +4,22 @@
 
 Use `bin/AGENTS.md` for shared skills and cross-repository defaults.
 
+## Local secrets
+
+The repository-root `keys/` directory contains plaintext secrets. Agents must
+have explicit user permission before listing the directory or reading or using
+its contents, including through tools, scripts, or symlinks. Permission applies
+only to the files and actions the user authorizes for the current task.
+Keep `keys/` out of unrelated searches, scans, and indexing. Never expose secret
+values in output, logs, or commits. Use dummy credentials for tests by default.
+
+Every root Make invocation, including `make help` and `make dep`, searches
+the checkout for Go files while loading `bin/build/make/go.mak`. That search
+traverses `keys/` even when Git ignores it. Without explicit permission for
+that traversal, run root targets in an isolated copy of the reviewed files
+without local credentials. Scans and staging must also stay within the
+authorized scope.
+
 ## Accepted design
 
 Read the [accepted-design index](docs/agents/accepted-design.md) and the relevant
@@ -85,6 +101,7 @@ Application helpers:
 ```bash
 make -C area/apps save-config
 make -C area/apps create-lean
+make -C area/apps secrets-pull
 make -C area/apps generate-einblick-user name=alice
 make -C area/apps setup
 make -C area/apps delete

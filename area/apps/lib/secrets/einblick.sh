@@ -8,7 +8,7 @@ generate_credential() (
   local -a options=()
   kind=$1
   name=$2
-  dir="${HOME:?}/keys/einblick"
+  dir="$keys_root/einblick"
   cli="$SCRIPT_DIR/../../secrets"
   case "$kind" in
     htpasswd)
@@ -30,6 +30,8 @@ generate_credential() (
       ;;
   esac
 
+  umask 077
+  prepare_keys einblick
   if [[ -e "$credential" || -L "$credential" ]]; then
     printf 'Refusing to overwrite %s\n' "$credential" >&2
     return 1
@@ -45,8 +47,6 @@ generate_credential() (
     options+=(-rotate)
   fi
 
-  umask 077
-  mkdir -p -- "$dir"
   temp=$(mktemp -d "$dir/.credential.XXXXXXXX")
   trap 'rm -f -- "$temp/credential" "$temp/registry"; rmdir -- "$temp"' EXIT
   if [[ "$kind" == htpasswd ]]; then
@@ -56,6 +56,7 @@ generate_credential() (
   else
     pair=$("$cli" generate opaque -service einblick -id "$name")
     jq -ej '.bearer' <<< "$pair" > "$temp/credential"
+    chmod 600 -- "$temp/credential"
     jq -ej '.hash' <<< "$pair" |
       "$cli" update opaque-csv -id "$name" "${options[@]}" -out "$temp/registry"
   fi
